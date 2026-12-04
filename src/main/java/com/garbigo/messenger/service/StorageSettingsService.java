@@ -84,7 +84,7 @@ public class StorageSettingsService {
 
     private static void addIfPresent(List<Path> out, String value) {
         if (value == null || value.isBlank()) return;
-        Path p = java.nio.file.Paths.get(value.trim()).toAbsolutePath().normalize();
+        Path p = java.nio.file.Paths.get(StoragePaths.fromEnvironment(value)).toAbsolutePath().normalize();
         if (!out.contains(p)) out.add(p);
     }
 
@@ -92,7 +92,8 @@ public class StorageSettingsService {
     public StorageLocation environmentLocation() {
         StorageMode mode = props.getMode() == StorageProperties.Mode.NETWORK ? StorageMode.NETWORK : StorageMode.LOCAL;
         StorageProperties.Network n = props.getNetwork();
-        return build(mode, props.getRoot(), n.getMountPath(), n.getDirectory(), n.isRequireMount(), false, false);
+        return build(mode, StoragePaths.fromEnvironment(props.getRoot()), StoragePaths.fromEnvironment(n.getMountPath()),
+                n.getDirectory(), n.isRequireMount(), false, false);
     }
 
     /**

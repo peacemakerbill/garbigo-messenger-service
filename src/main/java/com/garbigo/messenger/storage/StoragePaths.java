@@ -19,6 +19,25 @@ public final class StoragePaths {
 
     private StoragePaths() { }
 
+    /**
+     * A folder written in .env, made into a full path. A leading ~ is the home folder, and a relative path such as
+     * ./data/messenger-storage starts from the folder the service is run in. Blank stays blank.
+     */
+    public static String fromEnvironment(String value) {
+        if (value == null || value.isBlank()) return value;
+        String text = value.trim();
+        if (text.equals("~")) {
+            text = System.getProperty("user.home");
+        } else if (text.startsWith("~/")) {
+            text = System.getProperty("user.home") + text.substring(1);
+        }
+        try {
+            return Paths.get(text).toAbsolutePath().normalize().toString();
+        } catch (RuntimeException e) {
+            return text;
+        }
+    }
+
     /** A full path, cleaned up. Throws a plain message when it is empty, or not a full path. */
     public static Path absolute(String value, String what) {
         if (value == null || value.isBlank()) {
@@ -91,14 +110,14 @@ public final class StoragePaths {
         return isInside(real, realRoots);
     }
 
-    /** Splits a comma separated list of full paths from .env. Entries that are not full paths are skipped. */
+    /** Splits a comma separated list of folders from .env, each made a full path as fromEnvironment does. Unusable entries are skipped. */
     public static List<Path> parseRoots(String commaSeparated) {
         List<Path> out = new ArrayList<>();
         if (commaSeparated == null) return out;
         for (String part : commaSeparated.split(",")) {
             if (part.isBlank()) continue;
             try {
-                Path p = Paths.get(part.trim());
+                Path p = Paths.get(fromEnvironment(part));
                 if (p.isAbsolute() && !out.contains(p.normalize())) out.add(p.normalize());
             } catch (RuntimeException ignored) {
                 // an invalid entry in .env is skipped, not fatal

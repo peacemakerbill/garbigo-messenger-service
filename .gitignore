@@ -35,3 +35,6 @@ build/
 # Deployment env files hold real secrets
 deploy/env/*.env
 __pycache__/
+
+# Uploaded files when STORAGE_ROOT keeps its default
+/data/

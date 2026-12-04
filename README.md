@@ -661,7 +661,7 @@ The steps for each one, the limits to know (Heroku has no file storage, Render c
 | `AUTH_SERVICE_URL` | No | `http://localhost:8080` | Where the auth service lives. The messenger calls its `/directory` endpoints for profiles, search and follows, and its `/internal/notifications/email` endpoint for emails. |
 | `ACTUATOR_USER` / `ACTUATOR_PASSWORD` | No | `actuator` / `actuator123` | Basic Auth for `/actuator/**` (health details, metrics, Prometheus scrape). |
 | `STORAGE_MODE` | No | `LOCAL` | `LOCAL` writes under `STORAGE_ROOT`. `NETWORK` writes to a share already mounted at `STORAGE_NETWORK_MOUNT_PATH`. |
-| `STORAGE_ROOT` | LOCAL mode | `./data/messenger-storage` | Base folder for uploaded files. |
+| `STORAGE_ROOT` | LOCAL mode | `./data/messenger-storage` | Base folder for uploaded files. A full path, or one starting with `~` or `./`, which the service turns into a full path when it starts. |
 | `STORAGE_ALLOWED_ROOTS` | No | blank | Folders the admin dashboard and its folder picker may choose from, full paths separated by commas. Blank allows `STORAGE_ROOT` and `STORAGE_NETWORK_MOUNT_PATH` only, so set it to choose other folders, for example `/home/you/file-storage,/mnt`. See [Storage from the dashboard](#storage-from-the-dashboard). |
 | `STORAGE_PUBLIC_BASE_URL` | No | `http://localhost:8082` | Public address of this service, used in download and photo links. |
 | `STORAGE_MAX_FILE_SIZE` / `STORAGE_MAX_REQUEST_SIZE` | No | `50MB` / `60MB` | Largest single file, and the request limit (keep it a little higher). |
