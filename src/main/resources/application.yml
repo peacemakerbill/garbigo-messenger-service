@@ -1,0 +1,293 @@
+spring:
+  application:
+    name: garbigo-messenger-service
+    version: 1.0.0
+
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/garbigo-messenger}
+
+  data:
+    mongodb:
+      auto-index-creation: true
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 2000ms
+      connect-timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+          min-idle: 5
+
+  servlet:
+    multipart:
+      max-file-size: ${STORAGE_MAX_FILE_SIZE:50MB}
+      max-request-size: ${STORAGE_MAX_REQUEST_SIZE:60MB}
+
+  cache:
+    type: redis
+    redis:
+      time-to-live: 5m
+    cache-names:
+      - users
+      - chat-access
+      - group-data
+      - chat-details
+      - message-reactions
+
+  security:
+    user:
+      name: ${ACTUATOR_USER:actuator}
+      password: ${ACTUATOR_PASSWORD:actuator123}
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+
+  task:
+    execution:
+      pool:
+        core-size: 10
+        max-size: 50
+        queue-capacity: 100
+        thread-name-prefix: messenger-async-
+        allow-core-thread-timeout: true
+        wait-for-tasks-to-complete-on-shutdown: true
+        await-termination-period: 60s
+
+server:
+  port: 8082
+  shutdown: graceful
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    min-response-size: 1024
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 10
+    accept-count: 100
+    max-connections: 10000
+    max-http-form-post-size: 52428800
+    connection-timeout: 20000ms
+
+jwt:
+  secret: ${JWT_SECRET:eW91ci12ZXJ5LXNlY3VyZS1qd3Qtc2VjcmV0LWtleS0zMi1ieXRlcyE=}
+  expiration: 86400000
+  refresh-expiration: 604800000
+
+auth:
+  service:
+    url: ${AUTH_SERVICE_URL:http://localhost:8080}
+    # The shared service key: the same value as API_KEY in auth-service. Without it no notification emails are sent.
+    api-key: ${INTERNAL_API_KEY:}
+
+# Notifications for group changes (made an admin or the owner, added to or removed from a group).
+# They always appear in the app. Emails go through auth-service and need INTERNAL_API_KEY above.
+notifications:
+  email-enabled: ${NOTIFICATION_EMAILS_ENABLED:true}
+  # Tagging someone with @ or everyone with @all always notifies in the app. The email is held back so a burst of
+  # tagged messages is one email: at most one per person and chat in this many minutes.
+  mention-email-cooldown-minutes: ${MENTION_EMAIL_COOLDOWN_MINUTES:5}
+  # An @all in a group with more people than this notifies in the app only, with no emails.
+  mention-all-email-max-members: ${MENTION_ALL_EMAIL_MAX_MEMBERS:100}
+
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 5000
+        read-timeout: 10000
+  compression:
+    request:
+      enabled: true
+      min-request-size: 2048
+
+logging:
+  level:
+    root: INFO
+    '[com.garbigo.messenger]': DEBUG
+    '[org.springframework.web]': WARN
+    '[org.springframework.security]': WARN
+    '[org.springframework.data.mongodb]': INFO
+    '[org.springframework.data.redis]': INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/messenger-service.log
+    max-size: 10MB
+    max-history: 10
+    total-size-cap: 100MB
+
+management:
+  server:
+    port: 8082
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      livenessState:
+        enabled: true
+      readinessState:
+        enabled: true
+    metrics:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        '[messenger.message.send.latency]': true
+    tags:
+      application: garbigo-messenger
+
+message:
+  delivery:
+    retry-attempts: 3
+    retry-delay-ms: 1000
+  idempotency-timeout-hours: 24
+  # How long after sending a person may edit their own message, in hours.
+  # 0 turns editing off. Set MESSAGE_EDIT_WINDOW_HOURS in .env to change it.
+  edit-window-hours: ${MESSAGE_EDIT_WINDOW_HOURS:1}
+
+# Location sharing in chats. A person can share a live location for any time from live-min-minutes
+# to live-max-minutes. A phone reports its position about every few seconds, and updates that come
+# closer together than live-update-min-seconds are ignored.
+location:
+  live-min-minutes: ${LOCATION_LIVE_MIN_MINUTES:1}
+  live-max-minutes: ${LOCATION_LIVE_MAX_MINUTES:1440}
+  live-update-min-seconds: ${LOCATION_LIVE_UPDATE_MIN_SECONDS:2}
+
+# Statuses: posts that followers can watch until they disappear. A person picks how
+# long theirs stays, from 1 hour up to max-hours. Disappeared statuses move to the
+# owner's past statuses and stay until the owner deletes them.
+status:
+  max-hours: ${STATUS_MAX_HOURS:24}
+  default-hours: ${STATUS_DEFAULT_HOURS:24}
+  text-max-length: ${STATUS_TEXT_MAX_LENGTH:700}
+  comment-max-length: ${STATUS_COMMENT_MAX_LENGTH:300}
+  # true lets followers open a person's past statuses too. The owner always can.
+  past-visible-to-followers: ${STATUS_PAST_VISIBLE_TO_FOLLOWERS:false}
+
+# Group invite links. The link people share is link-base-url, a slash and a random code.
+# Point link-base-url at whatever should open when the link is tapped (the app or a web page).
+group-invite:
+  link-base-url: ${GROUP_INVITE_BASE_URL:https://garbigo.com/join}
+  max-expiry-hours: ${GROUP_INVITE_MAX_EXPIRY_HOURS:8760}
+  max-uses-limit: ${GROUP_INVITE_MAX_USES_LIMIT:100000}
+
+# Audio and video calls. The media (audio, video, screen sharing) runs on a LiveKit server; this service
+# signs the join tokens and keeps the call records. See docs/CALLS.md for setting LiveKit up.
+# api-secret must be at least 32 characters and match the secret for api-key in the LiveKit server's config.
+calls:
+  livekit-url: ${LIVEKIT_URL:ws://localhost:7880}
+  livekit-api-url: ${LIVEKIT_API_URL:http://localhost:7880}
+  api-key: ${LIVEKIT_API_KEY:}
+  api-secret: ${LIVEKIT_API_SECRET:}
+  ring-timeout-seconds: ${CALLS_RING_TIMEOUT_SECONDS:45}
+  max-participants: ${CALLS_MAX_PARTICIPANTS:50}
+  ring-limit: ${CALLS_RING_LIMIT:32}
+  token-ttl-minutes: ${CALLS_TOKEN_TTL_MINUTES:120}
+  link-base-url: ${CALLS_LINK_BASE_URL:https://garbigo.com/call}
+  link-ttl-hours: ${CALLS_LINK_TTL_HOURS:168}
+  chat-max-length: ${CALLS_CHAT_MAX_LENGTH:2000}
+  # Recording. The starting value of the switch (administrators change it from the dashboard and their choice then wins),
+  # the folder the recorder writes to as this service sees it, and the same folder as the recorder sees it.
+  recording-enabled: ${CALLS_RECORDING_ENABLED:false}
+  recordings-dir: ${CALLS_RECORDINGS_DIR:deploy/livekit/recordings}
+  # Where the videos are kept: LOCAL (the folder above) or NETWORK (a share the operating system has mounted, for example a NAS).
+  # NETWORK refuses to record unless the mount path really is a network share. Recording is also refused below the free space.
+  recordings-mode: ${CALLS_RECORDINGS_MODE:LOCAL}
+  recordings-network-mount-path: ${CALLS_RECORDINGS_NETWORK_MOUNT_PATH:}
+  recordings-network-directory: ${CALLS_RECORDINGS_NETWORK_DIRECTORY:garbigo-recordings}
+  recordings-network-require-mount: ${CALLS_RECORDINGS_NETWORK_REQUIRE_MOUNT:true}
+  recordings-min-free-mb: ${CALLS_RECORDINGS_MIN_FREE_MB:500}
+  recordings-egress-dir: ${CALLS_RECORDINGS_EGRESS_DIR:/out}
+  recording-layout: ${CALLS_RECORDING_LAYOUT:speaker}
+  recording-link-ttl-hours: ${CALLS_RECORDING_LINK_TTL_HOURS:6}
+
+rate-limit:
+  requests-per-minute: 60
+  websocket-messages-per-minute: 100
+
+websocket:
+  stomp:
+    heartbeat:
+      client: 10000
+      server: 10000
+
+# File attachments (images, video, audio, documents, any file type).
+# LOCAL stores under STORAGE_ROOT. NETWORK uses a share the OS has already
+# mounted at STORAGE_NETWORK_MOUNT_PATH; the service never mounts anything.
+storage:
+  mode: ${STORAGE_MODE:LOCAL}
+  root: ${STORAGE_ROOT:./data/messenger-storage}
+  public-base-url: ${STORAGE_PUBLIC_BASE_URL:http://localhost:8082}
+  max-file-size: ${STORAGE_MAX_FILE_SIZE:50MB}
+  url-ttl: ${STORAGE_URL_TTL:6h}
+  unclaimed-ttl: ${STORAGE_UNCLAIMED_TTL:24h}
+  signing-secret: ${STORAGE_SIGNING_SECRET:}
+  # Folders an administrator may point storage at from the dashboard (full paths, separated by commas). Blank allows only
+  # STORAGE_ROOT and STORAGE_NETWORK_MOUNT_PATH themselves.
+  allowed-roots: ${STORAGE_ALLOWED_ROOTS:}
+  network:
+    protocol: ${STORAGE_NETWORK_PROTOCOL:SMB}
+    host: ${STORAGE_NETWORK_HOST:}
+    share: ${STORAGE_NETWORK_SHARE:}
+    mount-path: ${STORAGE_NETWORK_MOUNT_PATH:}
+    directory: ${STORAGE_NETWORK_DIRECTORY:garbigo-messenger}
+    require-mount: ${STORAGE_NETWORK_REQUIRE_MOUNT:true}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    '[com.garbigo.messenger]': DEBUG
+    '[org.springframework]': DEBUG
+
+server:
+  compression:
+    enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+logging:
+  level:
+    '[com.garbigo.messenger]': INFO
+    '[org.springframework]': WARN
+
+server:
+  compression:
+    enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  mongodb:
+    uri: mongodb://localhost:27017/garbigo-messenger-test
+  data:
+    redis:
+      url: redis://localhost:6379/1
+
+logging:
+  level:
+    '[com.garbigo.messenger]': DEBUG

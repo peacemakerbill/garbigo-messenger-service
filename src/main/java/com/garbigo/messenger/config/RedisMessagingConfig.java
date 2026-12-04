@@ -1,0 +1,31 @@
+package com.garbigo.messenger.config;
+
+import com.garbigo.messenger.realtime.RedisMessagePublisher;
+import com.garbigo.messenger.realtime.RedisMessageSubscriber;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.data.redis.listener.RedisMessageListenerContainer;
+
+/**
+ * Subscribes RedisMessageSubscriber to the WebSocket relay channel so
+ * every messenger-service instance receives every cross-instance push.
+ * See RedisMessagePublisher/RedisMessageSubscriber for why this exists.
+ */
+@Configuration
+@RequiredArgsConstructor
+public class RedisMessagingConfig {
+
+    private final RedisConnectionFactory redisConnectionFactory;
+    private final RedisMessageSubscriber redisMessageSubscriber;
+
+    @Bean
+    RedisMessageListenerContainer redisMessageListenerContainer() {
+        RedisMessageListenerContainer container = new RedisMessageListenerContainer();
+        container.setConnectionFactory(redisConnectionFactory);
+        container.addMessageListener(redisMessageSubscriber, new ChannelTopic(RedisMessagePublisher.CHANNEL));
+        return container;
+    }
+}

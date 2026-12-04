@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garbigo Messenger Console</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%2296 104 320 340%22 width=%22512%22 height=%22544.0%22 role=%22img%22 aria-label=%22Garbigo%22%3E%3Ctitle%3EGarbigo%3C/title%3E%3Ccircle cx=%22196%22 cy=%22402%22 r=%2227%22 fill=%22%230A3B30%22/%3E%3Ccircle cx=%22196%22 cy=%22402%22 r=%2210%22 fill=%22%23F3F8F5%22/%3E%3Ccircle cx=%22316%22 cy=%22402%22 r=%2227%22 fill=%22%230A3B30%22/%3E%3Ccircle cx=%22316%22 cy=%22402%22 r=%2210%22 fill=%22%23F3F8F5%22/%3E%3Cpath d=%22M150 204 H362 Q372 204 371 214 L348 384 Q346 398 332 398 H180 Q166 398 164 384 L141 214 Q140 204 150 204Z%22 fill=%22%230C7A5B%22/%3E%3Cg transform=%22rotate(-9 140 190)%22%3E%3Crect x=%22132%22 y=%22150%22 width=%22262%22 height=%2240%22 rx=%2216%22 fill=%22%23D9962B%22/%3E%3Crect x=%22226%22 y=%22128%22 width=%2280%22 height=%2230%22 rx=%2213%22 fill=%22%23D9962B%22/%3E%3C/g%3E%3Cpath d=%22M232 254 L286 302 L232 350%22 fill=%22none%22 stroke=%22%23F3F8F5%22 stroke-width=%2236%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<style>
+:root{--bg:#F3F8F5;--panel:#fff;--ink:#0A3B30;--muted:#5d7a70;--line:#d9e6df;--green:#0C7A5B;--amber:#D9962B;--mine:#0C7A5B;--mineInk:#fff;--theirs:#fff;--bad:#B3261E}
+:root[data-theme=dark]{--bg:#06251d;--panel:#0A3B30;--ink:#E9F4EE;--muted:#9cc3b3;--line:#14503f;--green:#18a37a;--amber:#E0A030;--mine:#18a37a;--mineInk:#062b22;--theirs:#0E4A3C;--bad:#ff8a80}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:330px 1fr;height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.brand svg{width:34px;height:36px}.brand b{font-size:18px;letter-spacing:-.01em}.brand small{display:block;color:var(--muted);font-size:12px;margin-top:-2px}
+.brand .sp{margin-left:auto;display:flex;gap:6px}
+.btn{border:1px solid var(--line);background:transparent;border-radius:10px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--green)}.btn.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.btn.sm{padding:4px 9px;font-size:13px}
+.search{padding:10px 12px}.search input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 12px;outline:none}
+.search input:focus{border-color:var(--green)}
+.list{overflow:auto;flex:1}
+.h{padding:8px 16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.row{display:flex;gap:11px;padding:10px 16px;cursor:pointer;align-items:center;border-left:3px solid transparent}
+.row:hover{background:var(--bg)}.row.on{background:var(--bg);border-left-color:var(--amber)}
+.av{width:42px;height:42px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;flex:none;position:relative;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.av .on{position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid var(--panel)}
+.row .t{min-width:0;flex:1}.row .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t span{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.badge{background:var(--amber);color:#1b1200;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:16px;margin:0}.top small{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa;}.dot.ok{background:#22c55e}.dot.bad{background:var(--bad)}
+.msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:6px;}
+.empty{margin:auto;text-align:center;color:var(--muted);max-width:340px}.empty svg{width:90px;height:96px;margin-bottom:10px}
+.m{max-width:min(560px,78%);padding:8px 12px;border-radius:16px;background:var(--theirs);border:1px solid var(--line);align-self:flex-start;word-wrap:break-word}
+.m.me{align-self:flex-end;background:var(--mine);color:var(--mineInk);border-color:var(--mine)}
+.m .who{font-size:12px;font-weight:700;color:var(--amber);margin-bottom:2px}
+.m .meta{font-size:11px;opacity:.7;text-align:right;margin-top:2px}
+.loc{display:block;width:min(320px,70vw);margin:4px 0}
+.loc iframe{width:100%;height:170px;border:0;border-radius:12px;background:var(--bg)}
+.loc .acts{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.loc a{font-size:13px;font-weight:600;color:inherit;border:1px solid currentColor;border-radius:999px;padding:3px 10px;text-decoration:none;opacity:.9}
+.typing{height:20px;padding:0 20px;color:var(--muted);font-size:12px}
+.comp{display:flex;gap:8px;padding:12px 16px;background:var(--panel);border-top:1px solid var(--line);align-items:flex-end}
+.comp textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 14px;outline:none;max-height:130px}
+.comp textarea:focus{border-color:var(--green)}
+.term{background:#031a14;color:#bfe3d3;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;height:130px;overflow:auto;padding:8px 14px;border-top:1px solid var(--line)}
+.term div{white-space:pre-wrap;word-break:break-all}.term .o{color:#7dd3a8}.term .i{color:#e0a030}.term .e{color:#ff8a80}
+.modal{position:fixed;inset:0;background:rgba(3,26,20,.7);display:none;place-items:center;z-index:9}.modal.open{display:grid}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(440px,92vw);max-height:92vh;overflow:auto}
+.card h2{margin:0 0 4px;font-size:20px}.card p{color:var(--muted);margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+.card input,.card select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;outline:none}
+.card input:focus{border-color:var(--green)}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+.logo-big{display:flex;align-items:center;gap:10px;margin-bottom:12px}.logo-big svg{width:46px;height:49px}.logo-big b{font-size:24px}
+@media(max-width:800px){.app{grid-template-columns:1fr}aside{display:none}aside.show{display:flex;position:fixed;inset:0;z-index:5}.m{max-width:90%}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side">
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="96 104 320 340" width="512" height="544.0" aria-hidden="true"><circle cx="196" cy="402" r="27" fill="#0A3B30"/><circle cx="196" cy="402" r="10" fill="#F3F8F5"/><circle cx="316" cy="402" r="27" fill="#0A3B30"/><circle cx="316" cy="402" r="10" fill="#F3F8F5"/><path d="M150 204 H362 Q372 204 371 214 L348 384 Q346 398 332 398 H180 Q166 398 164 384 L141 214 Q140 204 150 204Z" fill="#0C7A5B"/><g transform="rotate(-9 140 190)"><rect x="132" y="150" width="262" height="40" rx="16" fill="#D9962B"/><rect x="226" y="128" width="80" height="30" rx="13" fill="#D9962B"/></g><path d="M232 254 L286 302 L232 350" fill="none" stroke="#F3F8F5" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Garbigo</b><small>Messenger console</small></div>
+      <div class="sp"><button class="btn sm" id="theme" title="Theme">Theme</button><button class="btn sm" id="gear">Settings</button></div></div>
+    <div class="search"><input id="q" placeholder="Search people by name or email"></div>
+    <div class="list" id="list"></div>
+    <div class="h" id="me" style="border-top:1px solid var(--line)">Signed out</div>
+  </aside>
+  <main>
+    <div class="top"><button class="btn sm" id="back" style="display:none">Chats</button><div><h1 id="title">No chat open</h1><small id="sub"></small></div>
+      <span style="margin-left:auto" class="chip"><span class="dot" id="hdot"></span><span id="htxt">checking</span></span>
+      <span class="chip"><span class="dot" id="wdot"></span><span id="wtxt">socket off</span></span></div>
+    <div class="msgs" id="msgs"><div class="empty"><svg xmlns="http://www.w3.org/2000/svg" viewBox="96 104 320 340" width="512" height="544.0" aria-hidden="true"><circle cx="196" cy="402" r="27" fill="#0A3B30"/><circle cx="196" cy="402" r="10" fill="#F3F8F5"/><circle cx="316" cy="402" r="27" fill="#0A3B30"/><circle cx="316" cy="402" r="10" fill="#F3F8F5"/><path d="M150 204 H362 Q372 204 371 214 L348 384 Q346 398 332 398 H180 Q166 398 164 384 L141 214 Q140 204 150 204Z" fill="#0C7A5B"/><g transform="rotate(-9 140 190)"><rect x="132" y="150" width="262" height="40" rx="16" fill="#D9962B"/><rect x="226" y="128" width="80" height="30" rx="13" fill="#D9962B"/></g><path d="M232 254 L286 302 L232 350" fill="none" stroke="#F3F8F5" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Pick a chat or search for a person</b><br>Messages arrive live over STOMP. Share a location with the Location button.</div></div></div>
+    <div class="typing" id="typing"></div>
+    <div class="comp"><button class="btn" id="loc" title="Share my location">Location</button><textarea id="txt" rows="1" placeholder="Write a message"></textarea><button class="btn pri" id="send">Send</button></div>
+    <div class="term" id="term"></div>
+  </main>
+</div>
+
+<div class="modal open" id="login"><div class="card">
+  <div class="logo-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="96 104 320 340" width="512" height="544.0" aria-hidden="true"><circle cx="196" cy="402" r="27" fill="#0A3B30"/><circle cx="196" cy="402" r="10" fill="#F3F8F5"/><circle cx="316" cy="402" r="27" fill="#0A3B30"/><circle cx="316" cy="402" r="10" fill="#F3F8F5"/><path d="M150 204 H362 Q372 204 371 214 L348 384 Q346 398 332 398 H180 Q166 398 164 384 L141 214 Q140 204 150 204Z" fill="#0C7A5B"/><g transform="rotate(-9 140 190)"><rect x="132" y="150" width="262" height="40" rx="16" fill="#D9962B"/><rect x="226" y="128" width="80" height="30" rx="13" fill="#D9962B"/></g><path d="M232 254 L286 302 L232 350" fill="none" stroke="#F3F8F5" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Garbigo Messenger</b></div>
+  <p>Sign in with your Garbigo account. The accounts live in the auth service.</p>
+  <label>Email</label><input id="em" type="email" autocomplete="username">
+  <label>Password</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="err" id="lerr"></div>
+  <div style="display:flex;gap:8px;margin-top:6px"><button class="btn pri" id="go" style="flex:1">Sign in</button><button class="btn" id="tokbtn">Use a token</button></div>
+  <div id="tokwrap" style="display:none"><label>Paste a bearer token</label><input id="tok" placeholder="eyJhbGciOi..."><button class="btn pri" id="usetok" style="margin-top:10px;width:100%">Continue</button></div>
+</div></div>
+
+<div class="modal" id="set"><div class="card">
+  <h2>Settings</h2><p>Where the services run. Saved in this browser only.</p>
+  <label>Auth service</label><input id="authUrl"><label>Messenger service</label><input id="msgUrl">
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="saveSet" style="flex:1">Save</button><button class="btn" id="out">Sign out</button><button class="btn" id="closeSet">Close</button></div>
+</div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const S={auth:store.get("authUrl","http://localhost:8080"),msg:store.get("msgUrl","http://localhost:8082"),token:store.get("token",""),me:null,chats:[],cur:null,msgs:[],ws:null,people:[]};
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function log(kind,text){const d=document.createElement("div");d.className=kind;d.textContent=new Date().toLocaleTimeString()+"  "+text;const t=$("#term");t.appendChild(d);t.scrollTop=t.scrollHeight;while(t.childElementCount>300)t.firstChild.remove()}
+async function api(method,path,body,base){
+  const url=(base||S.msg)+path;log("o",method+" "+path);
+  const r=await fetch(url,{method,headers:Object.assign({"Content-Type":"application/json"},S.token&&!path.startsWith("/auth/")?{Authorization:"Bearer "+S.token}:{}),body:body?JSON.stringify(body):undefined});
+  const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+  log(r.ok?"i":"e","  "+r.status+" "+(typeof data==="string"?data.slice(0,120):JSON.stringify(data).slice(0,160)));
+  if(!r.ok)throw Object.assign(new Error((data&&data.message)||("HTTP "+r.status)),{status:r.status});
+  return data;
+}
+function setTheme(t){document.documentElement.dataset.theme=t;store.set("theme",t)}
+setTheme(store.get("theme",matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+$("#theme").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+$("#gear").onclick=()=>{$("#authUrl").value=S.auth;$("#msgUrl").value=S.msg;$("#set").classList.add("open")};
+$("#closeSet").onclick=()=>$("#set").classList.remove("open");
+$("#saveSet").onclick=()=>{S.auth=$("#authUrl").value.replace(/\/$/,"");S.msg=$("#msgUrl").value.replace(/\/$/,"");store.set("authUrl",S.auth);store.set("msgUrl",S.msg);$("#set").classList.remove("open");health()};
+$("#out").onclick=()=>{S.token="";store.set("token","");if(S.ws)S.ws.close();$("#set").classList.remove("open");$("#login").classList.add("open")};
+$("#tokbtn").onclick=()=>{$("#tokwrap").style.display=""};
+$("#usetok").onclick=()=>{S.token=$("#tok").value.trim();store.set("token",S.token);start()};
+$("#go").onclick=async()=>{
+  $("#lerr").textContent="";
+  try{const r=await fetch(S.auth+"/auth/signin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#em").value.trim(),password:$("#pw").value})});
+    const d=await r.json().catch(()=>({}));if(!r.ok||!d.token)throw new Error(d.message||("Sign in failed ("+r.status+")"));
+    S.token=d.token;store.set("token",S.token);log("i","signed in as "+$("#em").value);start();
+  }catch(e){$("#lerr").textContent=e.message==="Failed to fetch"?"Cannot reach the auth service at "+S.auth+". Is it running?":e.message}
+};
+$("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#go").click()});
+async function health(){try{const r=await fetch(S.msg+"/health/ready");$("#hdot").className="dot "+(r.ok?"ok":"bad");$("#htxt").textContent=r.ok?"messenger up":"messenger "+r.status}catch(e){$("#hdot").className="dot bad";$("#htxt").textContent="messenger down"}}
+const initials=u=>((u.displayName||u.firstName||u.username||u.email||"?").trim()[0]||"?").toUpperCase();
+const nameOf=u=>u?(u.displayName||[u.firstName,u.lastName].filter(Boolean).join(" ")||u.username||u.email||"Someone"):"Someone";
+function avatar(u,online){return `<div class="av">${u&&u.profilePictureUrl?`<img src="${esc(u.profilePictureUrl)}" alt="">`:esc(initials(u||{}))}${online?'<span class="on"></span>':""}</div>`}
+function chatTitle(c){return c.chatType==="GROUP"?(c.groupName||"Group"):nameOf(c.otherUser)}
+function paintList(){
+  const q=$("#q").value.trim().toLowerCase();
+  const chats=S.chats.filter(c=>!q||chatTitle(c).toLowerCase().includes(q));
+  let h=`<div class="h">Chats</div>`;
+  if(!chats.length)h+=`<div class="row" style="cursor:default"><div class="t"><span>${q?"No chat matches":"No chats yet. Search for a person above."}</span></div></div>`;
+  for(const c of chats){const lm=c.lastMessage;const prev=lm?(lm.messageType==="LOCATION"?"Shared a location":(lm.content||lm.messageType)):"";
+    h+=`<div class="row ${S.cur&&S.cur.id===c.id?"on":""}" data-c="${esc(c.id)}">${avatar(c.chatType==="GROUP"?{displayName:c.groupName,profilePictureUrl:c.groupPhotoUrl}:c.otherUser,c.online||c.isOnline)}<div class="t"><b>${esc(chatTitle(c))}</b><span>${esc(prev)}</span></div>${c.unreadCount?`<span class="badge">${c.unreadCount}</span>`:""}</div>`}
+  if(q.length>1&&S.people.length){h+=`<div class="h">People</div>`;for(const u of S.people)h+=`<div class="row" data-u="${esc(u.id)}">${avatar(u)}<div class="t"><b>${esc(nameOf(u))}</b><span>${esc(u.email||"")}</span></div></div>`}
+  $("#list").innerHTML=h;
+}
+$("#list").onclick=e=>{const r=e.target.closest(".row");if(!r)return;if(r.dataset.c)openChat(S.chats.find(c=>c.id===r.dataset.c));else if(r.dataset.u)startWith(r.dataset.u)};
+let qt;$("#q").oninput=()=>{paintList();clearTimeout(qt);const q=$("#q").value.trim();if(q.length<2){S.people=[];return}qt=setTimeout(async()=>{try{S.people=await api("GET","/api/users/search?query="+encodeURIComponent(q));paintList()}catch(e){}},300)};
+async function loadChats(){try{S.chats=await api("GET","/api/chats");paintList()}catch(e){log("e",e.message)}}
+async function startWith(id){try{const c=await api("POST","/api/chats/private",{otherUserId:id});await loadChats();openChat(S.chats.find(x=>x.id===c.id)||c);$("#q").value="";S.people=[];paintList()}catch(e){log("e",e.message)}}
+async function refresh(){if(!S.cur)return;try{const p=await api("GET","/api/messages/chat/"+S.cur.id+"?page=0&size=50");S.msgs=(p.content||p||[]).slice().reverse();paintMsgs();api("POST","/api/chats/"+S.cur.id+"/read").then(loadChats).catch(()=>{})}catch(e){log("e",e.message)}}
+async function openChat(c){
+  if(!c)return;S.cur=c;S.msgs=[];$("#title").textContent=chatTitle(c);$("#sub").textContent=c.chatType==="GROUP"?(c.memberCount||0)+" members":(c.online||c.isOnline?"online":"offline");
+  paintList();$("#side").classList.remove("show");
+  try{const p=await api("GET","/api/messages/chat/"+c.id+"?page=0&size=50");S.msgs=(p.content||p||[]).slice().reverse();paintMsgs();api("POST","/api/chats/"+c.id+"/read").then(loadChats).catch(()=>{})}catch(e){log("e",e.message)}
+}
+function mapCard(m){const l=m.location;if(!l)return"";const la=l.latitude,lo=l.longitude,d=0.004;
+  const bbox=[lo-d,la-d,lo+d,la+d].join("%2C");
+  return `<div class="loc"><iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${la}%2C${lo}" title="Map"></iframe><div class="acts"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${la},${lo}">Open in Google Maps</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}">Directions</a></div><div class="meta">${la.toFixed(5)}, ${lo.toFixed(5)}${l.active?" - live":""}</div></div>`}
+function bubble(m){const mine=S.me&&m.senderId===S.me.id;const t=m.createdAt?new Date(m.createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
+  const tick=mine?(m.status==="READ"?" read":m.status==="DELIVERED"?" delivered":" sent"):"";
+  const body=m.messageType==="LOCATION"?(esc(m.content||"Shared a location")+mapCard(m)):m.mediaUrl&&/^image/.test(m.mimeType||"")?`<img src="${esc(m.mediaUrl)}" style="max-width:100%;border-radius:10px">`:esc(m.isDeleted||m.isDeletedForEveryone?"Message deleted":m.content||m.fileName||"");
+  return `<div class="m ${mine?"me":""}" data-id="${esc(m.id)}">${!mine&&S.cur&&S.cur.chatType==="GROUP"?`<div class="who">${esc(m.senderName||"")}</div>`:""}${body}<div class="meta">${t}${tick}</div></div>`}
+function paintMsgs(){const el=$("#msgs");if(!S.msgs.length){el.innerHTML=`<div class="empty"><div>No messages yet. Say hello.</div></div>`;return}el.innerHTML=S.msgs.map(bubble).join("");el.scrollTop=el.scrollHeight}
+async function sendText(){const v=$("#txt").value.trim();if(!v||!S.cur)return;$("#txt").value="";
+  try{if(S.ws&&S.ws.readyState===1&&S.stomp){stomp("SEND",{destination:"/app/chat.sendMessage","content-type":"application/json"},JSON.stringify({chatId:S.cur.id,content:v,messageType:"TEXT"}))}else{const m=await api("POST","/api/messages",{chatId:S.cur.id,content:v,messageType:"TEXT"});addMsg(m)}}catch(e){log("e",e.message)}}
+$("#send").onclick=sendText;$("#txt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendText()}});
+let tt=0;$("#txt").addEventListener("input",()=>{if(!S.cur||S.cur.chatType==="GROUP"||!S.stomp||Date.now()-tt<2500)return;tt=Date.now();const o=S.cur.otherUser;stomp("SEND",{destination:"/app/chat.typing"},JSON.stringify({chatId:S.cur.id,receiverId:o&&o.id}))});
+$("#loc").onclick=()=>{if(!S.cur)return log("e","Open a chat first");if(!navigator.geolocation)return log("e","This browser has no geolocation");
+  navigator.geolocation.getCurrentPosition(async p=>{try{const m=await api("POST","/api/messages",{chatId:S.cur.id,messageType:"LOCATION",content:"Shared a location",latitude:p.coords.latitude,longitude:p.coords.longitude,accuracyMeters:p.coords.accuracy});addMsg(m)}catch(e){log("e",e.message)}},e=>log("e","Location: "+e.message),{enableHighAccuracy:true,timeout:15000})};
+function addMsg(m){if(!m||!S.cur||m.chatId!==S.cur.id){loadChats();return}const i=S.msgs.findIndex(x=>x.id===m.id);if(i>=0)S.msgs[i]=m;else S.msgs.push(m);paintMsgs();loadChats()}
+// ---- STOMP over a raw WebSocket
+function stomp(cmd,headers,body){const f=cmd+"\n"+Object.entries(headers||{}).map(([k,v])=>k+":"+v).join("\n")+"\n\n"+(body||"")+"\0";S.ws.send(f);log("o","STOMP "+cmd+(headers&&headers.destination?" "+headers.destination:""))}
+function connectWs(){
+  if(S.ws)try{S.ws.close()}catch(e){}
+  const u=S.msg.replace(/^http/,"ws")+"/ws-messenger";S.stomp=false;const ws=S.ws=new WebSocket(u);let buf="";
+  ws.onopen=()=>stomp("CONNECT",{"accept-version":"1.2","heart-beat":"10000,10000",Authorization:"Bearer "+S.token});
+  ws.onclose=()=>{$("#wdot").className="dot";$("#wtxt").textContent="socket off";S.stomp=false};
+  ws.onerror=()=>{$("#wdot").className="dot bad";$("#wtxt").textContent="socket error"};
+  ws.onmessage=ev=>{buf+=ev.data;let i;while((i=buf.indexOf("\0"))>=0){const raw=buf.slice(0,i).replace(/^\n+/,"");buf=buf.slice(i+1);if(raw)frame(raw)}};
+}
+function frame(raw){const sep=raw.indexOf("\n\n");const head=raw.slice(0,sep<0?raw.length:sep).split("\n");const cmd=head.shift();const h={};head.forEach(l=>{const k=l.indexOf(":");if(k>0)h[l.slice(0,k)]=l.slice(k+1)});const body=sep<0?"":raw.slice(sep+2);
+  if(cmd==="CONNECTED"){S.stomp=true;$("#wdot").className="dot ok";$("#wtxt").textContent="live";["messages","delivery-status","read-receipts","typing","errors","locations","notifications"].forEach((q,n)=>stomp("SUBSCRIBE",{id:"s"+n,destination:"/user/queue/"+q}));return}
+  if(cmd==="ERROR"){log("e","STOMP ERROR "+(h.message||body));return}
+  if(cmd!=="MESSAGE")return;let d=null;try{d=JSON.parse(body)}catch(e){return}const dest=h.destination||"";log("i","<< "+dest+" "+body.slice(0,140));
+  const p=d.payload||d.data||d;
+  if(dest.endsWith("/messages")){if(S.cur&&(p.chatId===S.cur.id||(p.message&&p.message.chatId===S.cur.id)))refresh();else loadChats()}
+  else if(dest.endsWith("/delivery-status")||dest.endsWith("/read-receipts")){const id=p.messageId||p.id;const m=S.msgs.find(x=>x.id===id);if(m){m.status=dest.endsWith("read-receipts")?"READ":"DELIVERED";paintMsgs()}}
+  else if(dest.endsWith("/typing")){if(S.cur&&p.chatId===S.cur.id){$("#typing").textContent="typing...";clearTimeout(S.tt);S.tt=setTimeout(()=>$("#typing").textContent="",3000)}}
+  else if(dest.endsWith("/locations")){const m=S.msgs.find(x=>x.id===p.messageId);if(m){m.location=p.location;paintMsgs()}}
+}
+async function start(){
+  try{S.me=await api("GET","/api/users/me")}catch(e){$("#lerr").textContent=e.status===401?"The messenger rejected the token. JWT_SECRET must match the auth service.":e.message;$("#login").classList.add("open");return}
+  $("#login").classList.remove("open");$("#me").textContent="Signed in as "+nameOf(S.me);await loadChats();connectWs();health();
+}
+$("#back").onclick=()=>$("#side").classList.add("show");
+health();setInterval(health,15000);if(S.token)start();
+</script>
+</body>
+</html>

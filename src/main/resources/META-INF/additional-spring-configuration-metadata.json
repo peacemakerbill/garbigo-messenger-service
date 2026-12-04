@@ -1,0 +1,832 @@
+{
+  "properties": [
+    {
+      "name": "auth.service.url",
+      "type": "java.lang.String",
+      "description": "Base URL of the authentication service (used for JWT validation and inter-service communication). Set with AUTH_SERVICE_URL.",
+      "defaultValue": "http://localhost:8080"
+    },
+    {
+      "name": "auth.service.api-key",
+      "type": "java.lang.String",
+      "description": "Shared service key for calls to auth-service. Must be the same value as API_KEY in auth-service. Without it no notification emails are sent. Set with INTERNAL_API_KEY."
+    },
+    {
+      "name": "jwt.secret",
+      "type": "java.lang.String",
+      "description": "Base64-encoded secret key used to sign and verify JWT tokens. Must match across all microservices."
+    },
+    {
+      "name": "jwt.expiration",
+      "type": "java.lang.Long",
+      "description": "JWT access token expiration time in milliseconds.",
+      "defaultValue": 86400000
+    },
+    {
+      "name": "jwt.refresh-expiration",
+      "type": "java.lang.Long",
+      "description": "JWT refresh token expiration time in milliseconds.",
+      "defaultValue": 604800000
+    },
+    {
+      "name": "message.delivery.retry-attempts",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of retry attempts for failed message delivery to users.",
+      "defaultValue": 3
+    },
+    {
+      "name": "message.delivery.retry-delay-ms",
+      "type": "java.lang.Long",
+      "description": "Delay in milliseconds between message delivery retry attempts with exponential backoff.",
+      "defaultValue": 1000
+    },
+    {
+      "name": "message.idempotency-timeout-hours",
+      "type": "java.lang.Integer",
+      "description": "Duration in hours to keep idempotency keys for preventing duplicate message sends.",
+      "defaultValue": 24
+    },
+    {
+      "name": "message.edit-window-hours",
+      "type": "java.lang.Long",
+      "description": "How many hours after sending a person can edit their own message. 0 turns editing off. Set with MESSAGE_EDIT_WINDOW_HOURS.",
+      "defaultValue": 1
+    },
+    {
+      "name": "location.live-min-minutes",
+      "type": "java.lang.Integer",
+      "description": "The shortest time a live location can be shared for, in minutes. Set with LOCATION_LIVE_MIN_MINUTES.",
+      "defaultValue": 1
+    },
+    {
+      "name": "location.live-max-minutes",
+      "type": "java.lang.Integer",
+      "description": "The longest time a live location can be shared for, in minutes. Set with LOCATION_LIVE_MAX_MINUTES.",
+      "defaultValue": 1440
+    },
+    {
+      "name": "location.live-update-min-seconds",
+      "type": "java.lang.Integer",
+      "description": "Live location updates that arrive closer together than this many seconds are ignored. Set with LOCATION_LIVE_UPDATE_MIN_SECONDS.",
+      "defaultValue": 2
+    },
+    {
+      "name": "rate-limit.requests-per-minute",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of HTTP requests allowed per minute per client IP address.",
+      "defaultValue": 60
+    },
+    {
+      "name": "rate-limit.websocket-messages-per-minute",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of WebSocket STOMP messages allowed per minute per connected client.",
+      "defaultValue": 100
+    },
+    {
+      "name": "websocket.stomp.heartbeat.client",
+      "type": "java.lang.Long",
+      "description": "STOMP heartbeat interval in milliseconds that clients send to the server.",
+      "defaultValue": 10000
+    },
+    {
+      "name": "websocket.stomp.heartbeat.server",
+      "type": "java.lang.Long",
+      "description": "STOMP heartbeat interval in milliseconds that the server sends to connected clients.",
+      "defaultValue": 10000
+    },
+    {
+      "name": "spring.task.execution.pool.thread-name-prefix",
+      "type": "java.lang.String",
+      "description": "Prefix for async task executor thread names for easier debugging in logs.",
+      "defaultValue": "messenger-async-"
+    },
+    {
+      "name": "spring.task.execution.pool.core-size",
+      "type": "java.lang.Integer",
+      "description": "Core number of threads in the async task executor thread pool.",
+      "defaultValue": 10
+    },
+    {
+      "name": "spring.task.execution.pool.max-size",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of threads in the async task executor thread pool.",
+      "defaultValue": 50
+    },
+    {
+      "name": "spring.task.execution.pool.queue-capacity",
+      "type": "java.lang.Integer",
+      "description": "Queue capacity for async tasks waiting to be executed.",
+      "defaultValue": 100
+    },
+    {
+      "name": "spring.task.execution.pool.wait-for-tasks-to-complete-on-shutdown",
+      "type": "java.lang.Boolean",
+      "description": "Whether to wait for remaining async tasks to complete on application shutdown.",
+      "defaultValue": true
+    },
+    {
+      "name": "spring.task.execution.pool.await-termination-period",
+      "type": "java.lang.String",
+      "description": "Maximum time to wait for async tasks to complete on shutdown.",
+      "defaultValue": "60s"
+    },
+    {
+      "name": "feign.client.config.default.connect-timeout",
+      "type": "java.lang.Integer",
+      "description": "Feign HTTP client connection timeout in milliseconds for inter-service calls.",
+      "defaultValue": 5000
+    },
+    {
+      "name": "feign.client.config.default.read-timeout",
+      "type": "java.lang.Integer",
+      "description": "Feign HTTP client read timeout in milliseconds for inter-service calls.",
+      "defaultValue": 10000
+    },
+    {
+      "name": "feign.compression.request.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable GZIP compression for Feign HTTP requests.",
+      "defaultValue": true
+    },
+    {
+      "name": "feign.compression.request.min-request-size",
+      "type": "java.lang.Integer",
+      "description": "Minimum request size in bytes before Feign applies compression.",
+      "defaultValue": 2048
+    },
+    {
+      "name": "server.tomcat.max-http-form-post-size",
+      "type": "java.lang.Long",
+      "description": "Maximum size in bytes for HTTP form POST requests.",
+      "defaultValue": 52428800
+    },
+    {
+      "name": "server.tomcat.connection-timeout",
+      "type": "java.lang.String",
+      "description": "Tomcat connection timeout for establishing HTTP connections.",
+      "defaultValue": "20000ms"
+    },
+    {
+      "name": "server.tomcat.threads.max",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of request processing threads in Tomcat.",
+      "defaultValue": 200
+    },
+    {
+      "name": "server.tomcat.threads.min-spare",
+      "type": "java.lang.Integer",
+      "description": "Minimum number of spare request processing threads in Tomcat.",
+      "defaultValue": 10
+    },
+    {
+      "name": "server.tomcat.max-connections",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of connections Tomcat will accept.",
+      "defaultValue": 10000
+    },
+    {
+      "name": "server.compression.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable response compression (gzip) for responses larger than min-response-size.",
+      "defaultValue": true
+    },
+    {
+      "name": "server.compression.min-response-size",
+      "type": "java.lang.Integer",
+      "description": "Minimum response size in bytes before compression is applied.",
+      "defaultValue": 1024
+    },
+    {
+      "name": "server.port",
+      "type": "java.lang.Integer",
+      "description": "Server HTTP port.",
+      "defaultValue": 8082
+    },
+    {
+      "name": "server.shutdown",
+      "type": "java.lang.String",
+      "description": "Server shutdown strategy (immediate, graceful).",
+      "defaultValue": "graceful"
+    },
+    {
+      "name": "server.servlet.context-path",
+      "type": "java.lang.String",
+      "description": "Context path of the web application.",
+      "defaultValue": "/"
+    },
+    {
+      "name": "spring.mongodb.uri",
+      "type": "java.lang.String",
+      "description": "MongoDB connection string URI. Set with MONGODB_URI.",
+      "defaultValue": "mongodb://localhost:27017/garbigo-messenger"
+    },
+    {
+      "name": "spring.data.mongodb.auto-index-creation",
+      "type": "java.lang.Boolean",
+      "description": "Enable automatic MongoDB index creation from @Indexed annotations.",
+      "defaultValue": true
+    },
+    {
+      "name": "spring.data.redis.url",
+      "type": "java.lang.String",
+      "description": "Redis server URL connection string.",
+      "defaultValue": "redis://localhost:6379"
+    },
+    {
+      "name": "spring.data.redis.timeout",
+      "type": "java.lang.String",
+      "description": "Redis connection timeout duration.",
+      "defaultValue": "2000ms"
+    },
+    {
+      "name": "spring.data.redis.connect-timeout",
+      "type": "java.lang.String",
+      "description": "Redis connection establish timeout duration.",
+      "defaultValue": "2000ms"
+    },
+    {
+      "name": "spring.data.redis.lettuce.pool.max-active",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of active connections in Redis Lettuce connection pool.",
+      "defaultValue": 20
+    },
+    {
+      "name": "spring.data.redis.lettuce.pool.max-idle",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of idle connections in Redis Lettuce connection pool.",
+      "defaultValue": 10
+    },
+    {
+      "name": "spring.data.redis.lettuce.pool.min-idle",
+      "type": "java.lang.Integer",
+      "description": "Minimum number of idle connections in Redis Lettuce connection pool.",
+      "defaultValue": 5
+    },
+    {
+      "name": "spring.cache.type",
+      "type": "java.lang.String",
+      "description": "Cache type to use (redis, caffeine, simple, none).",
+      "defaultValue": "redis"
+    },
+    {
+      "name": "spring.cache.redis.time-to-live",
+      "type": "java.lang.String",
+      "description": "Default cache TTL for all Redis caches.",
+      "defaultValue": "5m"
+    },
+    {
+      "name": "spring.cache.cache-names",
+      "type": "java.util.List",
+      "description": "List of cache names to initialize on startup."
+    },
+    {
+      "name": "spring.jackson.default-property-inclusion",
+      "type": "java.lang.String",
+      "description": "Inclusion strategy for serializing properties (non_null = exclude null values).",
+      "defaultValue": "non_null"
+    },
+    {
+      "name": "spring.jackson.serialization.write-dates-as-timestamps",
+      "type": "java.lang.Boolean",
+      "description": "Whether to write dates as timestamps (false = use ISO-8601 format).",
+      "defaultValue": false
+    },
+    {
+      "name": "spring.jackson.deserialization.fail-on-unknown-properties",
+      "type": "java.lang.Boolean",
+      "description": "Whether to fail if unknown properties are found during deserialization.",
+      "defaultValue": false
+    },
+    {
+      "name": "spring.servlet.multipart.max-file-size",
+      "type": "java.lang.String",
+      "description": "Maximum allowed file size per upload. Set with STORAGE_MAX_FILE_SIZE.",
+      "defaultValue": "50MB"
+    },
+    {
+      "name": "spring.servlet.multipart.max-request-size",
+      "type": "java.lang.String",
+      "description": "Maximum allowed request size for multipart uploads. Set with STORAGE_MAX_REQUEST_SIZE and keep it a little above the largest file.",
+      "defaultValue": "60MB"
+    },
+    {
+      "name": "spring.security.user.name",
+      "type": "java.lang.String",
+      "description": "User name for the actuator basic authentication. Set with ACTUATOR_USER.",
+      "defaultValue": "actuator"
+    },
+    {
+      "name": "spring.security.user.password",
+      "type": "java.lang.String",
+      "description": "Password for the actuator basic authentication. Set with ACTUATOR_PASSWORD."
+    },
+    {
+      "name": "logging.level.root",
+      "type": "java.lang.String",
+      "description": "Root logger level.",
+      "defaultValue": "INFO"
+    },
+    {
+      "name": "logging.pattern.console",
+      "type": "java.lang.String",
+      "description": "Log pattern for console output."
+    },
+    {
+      "name": "logging.file.name",
+      "type": "java.lang.String",
+      "description": "Log file name and path."
+    },
+    {
+      "name": "logging.file.max-size",
+      "type": "java.lang.String",
+      "description": "Maximum size of log file before rotation.",
+      "defaultValue": "10MB"
+    },
+    {
+      "name": "logging.file.max-history",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of backup log files to keep.",
+      "defaultValue": 10
+    },
+    {
+      "name": "logging.file.total-size-cap",
+      "type": "java.lang.String",
+      "description": "Total size cap for all log files combined.",
+      "defaultValue": "100MB"
+    },
+    {
+      "name": "management.server.port",
+      "type": "java.lang.Integer",
+      "description": "Management endpoints server port.",
+      "defaultValue": 8082
+    },
+    {
+      "name": "management.endpoints.web.base-path",
+      "type": "java.lang.String",
+      "description": "Base path for management web endpoints.",
+      "defaultValue": "/actuator"
+    },
+    {
+      "name": "management.endpoints.web.exposure.include",
+      "type": "java.lang.String",
+      "description": "Comma-separated list of management endpoints to expose.",
+      "defaultValue": "health,metrics,prometheus,info"
+    },
+    {
+      "name": "management.endpoint.health.show-details",
+      "type": "java.lang.String",
+      "description": "When to show health details: never, when-authorized, always.",
+      "defaultValue": "when-authorized"
+    },
+    {
+      "name": "management.endpoint.health.probes.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable Kubernetes probe endpoints (/health/live, /health/ready, /health/startup).",
+      "defaultValue": true
+    },
+    {
+      "name": "management.endpoint.health.livenessState.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable the liveness state for Kubernetes liveness probes.",
+      "defaultValue": true
+    },
+    {
+      "name": "management.endpoint.health.readinessState.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable the readiness state for Kubernetes readiness probes.",
+      "defaultValue": true
+    },
+    {
+      "name": "management.endpoint.metrics.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable the metrics management endpoint.",
+      "defaultValue": true
+    },
+    {
+      "name": "management.metrics.export.prometheus.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable Prometheus metrics export at /actuator/prometheus endpoint.",
+      "defaultValue": true
+    },
+    {
+      "name": "management.metrics.distribution.percentiles-histogram.[messenger.message.send.latency]",
+      "type": "java.lang.Boolean",
+      "description": "Enable percentile histogram for message send latency metric.",
+      "defaultValue": true
+    },
+    {
+      "name": "management.metrics.tags.application",
+      "type": "java.lang.String",
+      "description": "Application name tag for metrics.",
+      "defaultValue": "garbigo-messenger"
+    },
+    {
+      "name": "notifications.email-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Master switch for notification emails, such as group changes (made an admin or the owner, added to or removed from a group) and tags. Notifications always appear in the app. Emails go through auth-service and need auth.service.api-key. Set with NOTIFICATION_EMAILS_ENABLED.",
+      "defaultValue": true
+    },
+    {
+      "name": "notifications.mention-email-cooldown-minutes",
+      "type": "java.lang.Integer",
+      "description": "Tagging someone with @ or everyone with @all always notifies in the app. The email is held back so a burst of tagged messages is one email: at most one per person and chat in this many minutes. Set with MENTION_EMAIL_COOLDOWN_MINUTES.",
+      "defaultValue": 5
+    },
+    {
+      "name": "notifications.mention-all-email-max-members",
+      "type": "java.lang.Integer",
+      "description": "An @all in a group with more people than this notifies in the app only, with no emails. Set with MENTION_ALL_EMAIL_MAX_MEMBERS.",
+      "defaultValue": 100
+    },
+    {
+      "name": "status.max-hours",
+      "type": "java.lang.Integer",
+      "description": "The longest a status can stay, in hours. Nobody can choose more than this. Set with STATUS_MAX_HOURS.",
+      "defaultValue": 24
+    },
+    {
+      "name": "status.default-hours",
+      "type": "java.lang.Integer",
+      "description": "How long a status stays when the person does not choose, in hours. Never above status.max-hours. Set with STATUS_DEFAULT_HOURS.",
+      "defaultValue": 24
+    },
+    {
+      "name": "status.text-max-length",
+      "type": "java.lang.Integer",
+      "description": "Most characters in a text status or a caption. Set with STATUS_TEXT_MAX_LENGTH.",
+      "defaultValue": 700
+    },
+    {
+      "name": "status.comment-max-length",
+      "type": "java.lang.Integer",
+      "description": "Most characters in a comment on a status. Set with STATUS_COMMENT_MAX_LENGTH.",
+      "defaultValue": 300
+    },
+    {
+      "name": "status.past-visible-to-followers",
+      "type": "java.lang.Boolean",
+      "description": "When true, followers can also open a person's past statuses. The owner always can. Set with STATUS_PAST_VISIBLE_TO_FOLLOWERS.",
+      "defaultValue": false
+    },
+    {
+      "name": "group-invite.link-base-url",
+      "type": "java.lang.String",
+      "description": "What a group invite link starts with. The link is this, a slash and a random code. Point it at whatever should open when the link is tapped (the app or a web page). Set with GROUP_INVITE_BASE_URL.",
+      "defaultValue": "https://garbigo.com/join"
+    },
+    {
+      "name": "group-invite.max-expiry-hours",
+      "type": "java.lang.Integer",
+      "description": "The longest an admin can make a group invite link last, in hours. A link can also have no expiry at all. Set with GROUP_INVITE_MAX_EXPIRY_HOURS.",
+      "defaultValue": 8760
+    },
+    {
+      "name": "group-invite.max-uses-limit",
+      "type": "java.lang.Integer",
+      "description": "The most joins an admin can limit a group invite link to. Set with GROUP_INVITE_MAX_USES_LIMIT.",
+      "defaultValue": 100000
+    },
+    {
+      "name": "calls.livekit-url",
+      "type": "java.lang.String",
+      "description": "Address the apps connect to for call audio, video and screen sharing, for example wss://live.garbigo.com. Set with LIVEKIT_URL.",
+      "defaultValue": "ws://localhost:7880"
+    },
+    {
+      "name": "calls.livekit-api-url",
+      "type": "java.lang.String",
+      "description": "Address this service uses to reach the LiveKit server, to remove people, mute them and close finished rooms. Usually http://localhost:7880. Set with LIVEKIT_API_URL.",
+      "defaultValue": "http://localhost:7880"
+    },
+    {
+      "name": "calls.api-key",
+      "type": "java.lang.String",
+      "description": "LiveKit API key. Must match a key in the LiveKit server's config. Leave empty, together with the secret, to keep calls switched off. Set with LIVEKIT_API_KEY."
+    },
+    {
+      "name": "calls.api-secret",
+      "type": "java.lang.String",
+      "description": "LiveKit API secret, at least 32 characters. Must match the secret the LiveKit server has for that key. Set with LIVEKIT_API_SECRET."
+    },
+    {
+      "name": "calls.ring-timeout-seconds",
+      "type": "java.lang.Integer",
+      "description": "How many seconds phones ring before the call counts as missed. Set with CALLS_RING_TIMEOUT_SECONDS.",
+      "defaultValue": 45
+    },
+    {
+      "name": "calls.max-participants",
+      "type": "java.lang.Integer",
+      "description": "Most people allowed in one call at the same time. Set with CALLS_MAX_PARTICIPANTS.",
+      "defaultValue": 50
+    },
+    {
+      "name": "calls.ring-limit",
+      "type": "java.lang.Integer",
+      "description": "Most people a group call rings at once. Others in the group can still join from the chat. Set with CALLS_RING_LIMIT.",
+      "defaultValue": 32
+    },
+    {
+      "name": "calls.token-ttl-minutes",
+      "type": "java.lang.Integer",
+      "description": "How many minutes a call join token works. It is only needed to connect. Set with CALLS_TOKEN_TTL_MINUTES.",
+      "defaultValue": 120
+    },
+    {
+      "name": "calls.link-base-url",
+      "type": "java.lang.String",
+      "description": "What a call link starts with. The full link is this, a slash and the call code. Set with CALLS_LINK_BASE_URL.",
+      "defaultValue": "https://garbigo.com/call"
+    },
+    {
+      "name": "calls.link-ttl-hours",
+      "type": "java.lang.Integer",
+      "description": "The longest a call link stays valid, in hours. Set with CALLS_LINK_TTL_HOURS.",
+      "defaultValue": 168
+    },
+    {
+      "name": "calls.recording-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Starting value of the call recording switch. An administrator can change it from the dashboard and their choice then wins. When off, recording is hidden for everyone. Set with CALLS_RECORDING_ENABLED.",
+      "defaultValue": false
+    },
+    {
+      "name": "calls.recordings-dir",
+      "type": "java.lang.String",
+      "description": "Folder the recorder writes call videos to, as this service sees it. Must be the same folder the recorder container writes to. Set with CALLS_RECORDINGS_DIR.",
+      "defaultValue": "deploy/livekit/recordings"
+    },
+    {
+      "name": "calls.recordings-mode",
+      "type": "java.lang.String",
+      "description": "Where call recordings are kept: LOCAL (the folder in calls.recordings-dir) or NETWORK (a share the operating system has mounted at calls.recordings-network-mount-path). Set with CALLS_RECORDINGS_MODE.",
+      "defaultValue": "LOCAL"
+    },
+    {
+      "name": "calls.recordings-network-mount-path",
+      "type": "java.lang.String",
+      "description": "NETWORK mode: where the share is mounted, as this service sees it. The service never mounts anything itself. Set with CALLS_RECORDINGS_NETWORK_MOUNT_PATH.",
+      "defaultValue": ""
+    },
+    {
+      "name": "calls.recordings-network-directory",
+      "type": "java.lang.String",
+      "description": "NETWORK mode: the folder inside the share for the videos. Blank means the mount path itself. The recorder must write to the same folder. Set with CALLS_RECORDINGS_NETWORK_DIRECTORY.",
+      "defaultValue": "garbigo-recordings"
+    },
+    {
+      "name": "calls.recordings-network-require-mount",
+      "type": "java.lang.Boolean",
+      "description": "NETWORK mode: refuse to record unless the mount path really is on a network share, so videos never fill the local disk by mistake. Set with CALLS_RECORDINGS_NETWORK_REQUIRE_MOUNT.",
+      "defaultValue": true
+    },
+    {
+      "name": "calls.recordings-min-free-mb",
+      "type": "java.lang.Integer",
+      "description": "Recording is refused when less than this many megabytes are free on the storage. 0 turns the check off. Set with CALLS_RECORDINGS_MIN_FREE_MB.",
+      "defaultValue": 500
+    },
+    {
+      "name": "calls.recordings-egress-dir",
+      "type": "java.lang.String",
+      "description": "The recordings folder as the recorder container sees it (where the folder is mounted inside the container). Set with CALLS_RECORDINGS_EGRESS_DIR.",
+      "defaultValue": "/out"
+    },
+    {
+      "name": "calls.recording-layout",
+      "type": "java.lang.String",
+      "description": "How a recorded call is laid out: speaker (the speaker is large, shared screens come to the front) or grid. Set with CALLS_RECORDING_LAYOUT.",
+      "defaultValue": "speaker"
+    },
+    {
+      "name": "calls.recording-link-ttl-hours",
+      "type": "java.lang.Integer",
+      "description": "How long a link to watch a recording works, in hours. A new link is made every time the recordings of a call are loaded. Set with CALLS_RECORDING_LINK_TTL_HOURS.",
+      "defaultValue": 6
+    },
+    {
+      "name": "calls.chat-max-length",
+      "type": "java.lang.Integer",
+      "description": "Most characters in one message in a call's chat. Set with CALLS_CHAT_MAX_LENGTH.",
+      "defaultValue": 2000
+    },
+    {
+      "name": "storage.mode",
+      "type": "java.lang.String",
+      "description": "Where attachments are stored: LOCAL (under storage.root) or NETWORK (a share already mounted by the operating system). Set with STORAGE_MODE.",
+      "defaultValue": "LOCAL"
+    },
+    {
+      "name": "storage.root",
+      "type": "java.lang.String",
+      "description": "Base directory for attachments in LOCAL mode. Set with STORAGE_ROOT.",
+      "defaultValue": "./data/messenger-storage"
+    },
+    {
+      "name": "storage.public-base-url",
+      "type": "java.lang.String",
+      "description": "Public address of this service, used to build attachment download links. Set with STORAGE_PUBLIC_BASE_URL.",
+      "defaultValue": "http://localhost:8082"
+    },
+    {
+      "name": "storage.max-file-size",
+      "type": "org.springframework.util.unit.DataSize",
+      "description": "Largest single attachment. Keep spring.servlet.multipart.max-file-size in step with it. Set with STORAGE_MAX_FILE_SIZE.",
+      "defaultValue": "50MB"
+    },
+    {
+      "name": "storage.url-ttl",
+      "type": "java.time.Duration",
+      "description": "How long a signed attachment download link stays valid. Set with STORAGE_URL_TTL.",
+      "defaultValue": "6h"
+    },
+    {
+      "name": "storage.unclaimed-ttl",
+      "type": "java.time.Duration",
+      "description": "How long an uploaded file that was never attached to a message is kept. Set with STORAGE_UNCLAIMED_TTL.",
+      "defaultValue": "24h"
+    },
+    {
+      "name": "storage.signing-secret",
+      "type": "java.lang.String",
+      "description": "Key used to sign download links. Leave blank to sign with jwt.secret. Set with STORAGE_SIGNING_SECRET."
+    },
+    {
+      "name": "storage.allowed-roots",
+      "type": "java.lang.String",
+      "description": "Folders an administrator may point storage at from the dashboard (Settings, Storage), as full paths separated by commas (env STORAGE_ALLOWED_ROOTS). Blank allows only storage.root and storage.network.mount-path themselves.",
+      "defaultValue": ""
+    },
+    {
+      "name": "storage.network.protocol",
+      "type": "java.lang.String",
+      "description": "Protocol of the network share (informational). Set with STORAGE_NETWORK_PROTOCOL.",
+      "defaultValue": "SMB"
+    },
+    {
+      "name": "storage.network.host",
+      "type": "java.lang.String",
+      "description": "Host of the network share (informational). Set with STORAGE_NETWORK_HOST."
+    },
+    {
+      "name": "storage.network.share",
+      "type": "java.lang.String",
+      "description": "Name of the network share (informational). Set with STORAGE_NETWORK_SHARE."
+    },
+    {
+      "name": "storage.network.mount-path",
+      "type": "java.lang.String",
+      "description": "Local path where the operating system has mounted the share. Used in NETWORK mode. Set with STORAGE_NETWORK_MOUNT_PATH."
+    },
+    {
+      "name": "storage.network.directory",
+      "type": "java.lang.String",
+      "description": "Directory inside the mounted share that holds attachments. Set with STORAGE_NETWORK_DIRECTORY.",
+      "defaultValue": "garbigo-messenger"
+    },
+    {
+      "name": "storage.network.require-mount",
+      "type": "java.lang.Boolean",
+      "description": "Refuse to start or write unless the mount path is on a mounted network share. Set with STORAGE_NETWORK_REQUIRE_MOUNT.",
+      "defaultValue": true
+    }
+  ],
+  "hints": [
+    {
+      "name": "logging.level.values",
+      "values": [
+        {
+          "value": "TRACE",
+          "description": "Trace level - most detailed, every method call and variable."
+        },
+        {
+          "value": "DEBUG",
+          "description": "Debug level - detailed diagnostic information for debugging."
+        },
+        {
+          "value": "INFO",
+          "description": "Info level - general informational messages about application flow."
+        },
+        {
+          "value": "WARN",
+          "description": "Warn level - warning messages for potential issues."
+        },
+        {
+          "value": "ERROR",
+          "description": "Error level - error messages only, no warnings."
+        },
+        {
+          "value": "FATAL",
+          "description": "Fatal level - only critical errors that cause shutdown."
+        },
+        {
+          "value": "OFF",
+          "description": "Off - disable logging for this logger completely."
+        }
+      ]
+    },
+    {
+      "name": "logging.level.keys",
+      "values": [
+        {
+          "value": "root",
+          "description": "Root logger level - applies to all loggers unless overridden."
+        },
+        {
+          "value": "[com.garbigo.messenger]",
+          "description": "All Garbigo messenger application classes."
+        },
+        {
+          "value": "[com.garbigo.messenger.service]",
+          "description": "Service layer: MessageService, ChatService, GroupService, UserService."
+        },
+        {
+          "value": "[com.garbigo.messenger.controller]",
+          "description": "REST and WebSocket controller classes and request handling."
+        },
+        {
+          "value": "[com.garbigo.messenger.repository]",
+          "description": "MongoDB repository layer and database queries."
+        },
+        {
+          "value": "[org.springframework.web]",
+          "description": "Spring Web framework and HTTP request handling."
+        },
+        {
+          "value": "[org.springframework.web.socket]",
+          "description": "WebSocket layer, STOMP protocol, and real-time messaging."
+        },
+        {
+          "value": "[org.springframework.data.mongodb]",
+          "description": "MongoDB Spring Data driver and query operations."
+        },
+        {
+          "value": "[org.springframework.data.redis]",
+          "description": "Redis Spring Data driver, caching, and Lettuce client."
+        },
+        {
+          "value": "[org.springframework.security]",
+          "description": "Spring Security core - authentication and authorization."
+        },
+        {
+          "value": "[org.springframework.security.web]",
+          "description": "Spring Security web layer - filters, authentication chains."
+        },
+        {
+          "value": "[org.springframework.web.multipart]",
+          "description": "Multipart request handling and file upload processing."
+        },
+        {
+          "value": "[org.springframework.data.repository.config.RepositoryConfigurationExtensionSupport]",
+          "description": "Suppresses Redis/MongoDB repository conflict warnings."
+        },
+        {
+          "value": "[org.springframework.cloud.commons.util.InetUtils]",
+          "description": "Suppresses hostname resolution warnings from Spring Cloud."
+        },
+        {
+          "value": "[org.springframework.messaging]",
+          "description": "Spring Messaging framework for WebSocket STOMP protocol."
+        },
+        {
+          "value": "[org.springframework.cache]",
+          "description": "Spring Cache abstraction and Redis cache operations."
+        },
+        {
+          "value": "[org.springframework.cloud.openfeign]",
+          "description": "Feign HTTP client for inter-service communication."
+        }
+      ]
+    },
+    {
+      "name": "spring.profiles.active",
+      "values": [
+        {
+          "value": "dev",
+          "description": "Development profile - DEBUG logging, no compression, local services."
+        },
+        {
+          "value": "prod",
+          "description": "Production profile - INFO logging, compression enabled, optimized performance."
+        },
+        {
+          "value": "test",
+          "description": "Test profile - local MongoDB/Redis, DEBUG logging for testing."
+        }
+      ]
+    },
+    {
+      "name": "storage.mode",
+      "values": [
+        {
+          "value": "LOCAL",
+          "description": "Store files under storage.root on this machine."
+        },
+        {
+          "value": "NETWORK",
+          "description": "Store files on a network share already mounted at storage.network.mount-path."
+        }
+      ]
+    }
+  ]
+}
