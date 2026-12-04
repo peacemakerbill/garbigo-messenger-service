@@ -30,11 +30,11 @@ public interface AuthServiceClient {
     UserSummaryResponse getCurrentUser(@RequestHeader("Authorization") String token);
 
     @GetMapping("/directory/users/{userId}")
-    UserSummaryResponse getUserSummary(@PathVariable("userId") String userId,
+    UserSummaryResponse getUserSummary(@PathVariable String userId,
                                        @RequestHeader("Authorization") String token);
 
     @GetMapping("/directory/search")
-    List<UserSummaryResponse> searchUsers(@RequestParam("query") String query,
+    List<UserSummaryResponse> searchUsers(@RequestParam String query,
                                           @RequestHeader("Authorization") String token);
 
     @GetMapping("/directory/users")
@@ -50,7 +50,7 @@ public interface AuthServiceClient {
 
     /** Answers {"following": true|false}: does the caller follow the target person. */
     @GetMapping("/directory/follows/{targetId}")
-    SocialStatusResponse getFollowStatus(@PathVariable("targetId") String targetId,
+    SocialStatusResponse getFollowStatus(@PathVariable String targetId,
                                          @RequestHeader("Authorization") String token);
 
     // ---- Email (internal, protected by the shared service key) ------------------
