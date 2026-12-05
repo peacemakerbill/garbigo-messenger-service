@@ -17,7 +17,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -65,6 +68,8 @@ public class ChatService {
         if (existing.isPresent()) {
             Chat chat = existing.get();
             boolean needsHealing = healParticipants(chat, userId1, email1, userId2, email2);
+            // Opening the chat again brings it back for someone who had deleted it from their list.
+            needsHealing = chat.getHiddenBy().remove(userId1) || needsHealing;
             if (needsHealing) {
                 chatRepository.save(chat);
                 log.info("Healed participant data for existing chat {}", chat.getId());
@@ -137,16 +142,52 @@ public class ChatService {
      *                    passed through here to avoid re-fetching it per chat.
      */
     public List<ChatResponse> getUserChats(String userId, String authToken, UserSummaryResponse currentUser) {
-        List<Chat> chats = chatRepository.findByParticipantIdsContainingAndIsActiveTrue(userId);
+        List<Chat> chats = chatRepository.findByParticipantIdsContainingAndIsActiveTrue(userId).stream()
+                .filter(chat -> !chat.getHiddenBy().contains(userId))
+                .toList();
 
         // Enrich currentUser with their own presence once, reused across all chats.
         var selfPresence = presenceService.getPresence(userId);
         currentUser.setOnline(selfPresence.isOnline());
         currentUser.setLastSeen(selfPresence.getLastSeen());
 
-        return chats.stream()
+        return collapseDuplicates(chats.stream()
                 .map(chat -> convertToChatResponse(chat, userId, authToken, currentUser))
-                .toList();
+                .toList());
+    }
+
+    /**
+     * One row per person. When two private chats exist with the same person, which happens when one of them was made
+     * from an email and the other from an id, the one with the latest message is shown and the unread counts are added
+     * together so nothing unread is hidden.
+     */
+    private List<ChatResponse> collapseDuplicates(List<ChatResponse> chats) {
+        Map<String, ChatResponse> byPerson = new LinkedHashMap<>();
+        List<ChatResponse> out = new ArrayList<>();
+        for (ChatResponse c : chats) {
+            String other = (c.getChatType() == ChatType.PRIVATE && c.getOtherUser() != null) ? c.getOtherUser().getId() : null;
+            if (other == null) {
+                out.add(c);
+                continue;
+            }
+            ChatResponse kept = byPerson.get(other);
+            if (kept == null) {
+                byPerson.put(other, c);
+                out.add(c);
+                continue;
+            }
+            boolean candidateNewer = kept.getLastMessageAt() == null
+                    || (c.getLastMessageAt() != null && c.getLastMessageAt().isAfter(kept.getLastMessageAt()));
+            ChatResponse winner = candidateNewer ? c : kept;
+            ChatResponse loser = candidateNewer ? kept : c;
+            winner.setUnreadCount(winner.getUnreadCount() + loser.getUnreadCount());
+            winner.setMarkedUnread(winner.isMarkedUnread() || loser.isMarkedUnread());
+            if (winner != kept) {
+                out.set(out.indexOf(kept), winner);
+                byPerson.put(other, winner);
+            }
+        }
+        return out;
     }
 
     /**
@@ -272,6 +313,8 @@ public class ChatService {
         
         chat.setLastMessageId(messageId);
         chat.setLastMessageAt(LocalDateTime.now());
+        // A new message brings the chat back for anyone who had deleted it from their list.
+        chat.getHiddenBy().clear();
         chatRepository.save(chat);
     }
 
@@ -289,11 +332,24 @@ public class ChatService {
             throw HttpStatusException.badRequest("Leave the group instead of deleting its chat");
         }
 
-        chat.setActive(false);
-        chat.setUpdatedAt(LocalDateTime.now());
-        chatRepository.save(chat);
+        // Deleting removes the chat from this person's list only. The other person keeps their copy, and it returns here
+        // if either of you writes again. Every chat with the same person goes, so no duplicate is left behind.
+        String other = chat.getParticipantIds().stream().filter(id -> !id.equals(userId)).findFirst().orElse(null);
+        List<Chat> toHide = new ArrayList<>(List.of(chat));
+        if (other != null) {
+            for (Chat twin : chatRepository.findAllPrivateChatsBetween(userId, other)) {
+                if (!twin.getId().equals(chat.getId())) toHide.add(twin);
+            }
+        }
+        for (Chat c : toHide) {
+            if (!c.getHiddenBy().contains(userId)) c.getHiddenBy().add(userId);
+            c.getMarkedUnreadBy().remove(userId);
+            if (c.getHiddenBy().containsAll(c.getParticipantIds())) c.setActive(false);
+            c.setUpdatedAt(LocalDateTime.now());
+            chatRepository.save(c);
+        }
 
-        log.info("Chat {} marked as inactive by user {}", chatId, userId);
+        log.info("Chat {} removed from the list of user {}", chatId, userId);
     }
 
     /**

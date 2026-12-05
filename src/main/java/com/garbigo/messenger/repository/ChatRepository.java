@@ -14,7 +14,18 @@ public interface ChatRepository extends MongoRepository<Chat, String> {
     List<Chat> findByParticipantIdsContainingAndIsActiveTrue(String userId);
 
     @Query("{'participantIds': {$all: [?0, ?1]}, 'chatType': 'PRIVATE', 'isActive': true}")
-    Optional<Chat> findPrivateChatBetween(String userId1, String userId2);
+    List<Chat> findAllPrivateChatsBetween(String userId1, String userId2);
+
+    /**
+     * The chat these two people actually use: the one with the latest message. Old duplicates never turn this into an
+     * error, which a single-result query would.
+     */
+    default Optional<Chat> findPrivateChatBetween(String userId1, String userId2) {
+        return findAllPrivateChatsBetween(userId1, userId2).stream()
+                .max(java.util.Comparator.comparing((Chat c) -> c.getLastMessageAt() != null
+                        ? c.getLastMessageAt()
+                        : (c.getCreatedAt() != null ? c.getCreatedAt() : java.time.LocalDateTime.MIN)));
+    }
 
     List<Chat> findByGroupId(String groupId);
 

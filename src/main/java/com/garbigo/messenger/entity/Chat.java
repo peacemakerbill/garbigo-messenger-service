@@ -55,6 +55,18 @@ public class Chat {
         this.markedUnreadBy = markedUnreadBy == null ? new ArrayList<>() : markedUnreadBy;
     }
 
+    // Users who deleted this chat from their own list. The other person keeps it, and it comes back for them when
+    // a new message arrives or they open the chat again.
+    private List<String> hiddenBy = new ArrayList<>();
+
+    public List<String> getHiddenBy() {
+        return hiddenBy;
+    }
+
+    public void setHiddenBy(List<String> hiddenBy) {
+        this.hiddenBy = hiddenBy == null ? new ArrayList<>() : hiddenBy;
+    }
+
     // Group-specific metadata cached in chat
     private String groupName;
     private String groupPhotoUrl;
