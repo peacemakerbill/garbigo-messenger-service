@@ -161,6 +161,13 @@ Webhooks: the LiveKit server also reports `egress_started`, `egress_updated` and
 
 ## Setting up LiveKit
 
+**The messenger starts LiveKit for you.** Every 30 seconds, and before a call is started or joined, it checks the LiveKit
+server. If nothing answers it runs `docker compose up -d` in `deploy/livekit`. If something answers but rejects the messenger's
+key (LiveKit was started with an older `.env`) it recreates the containers once. The key and secret it passes to Compose are the
+ones the messenger really uses, so a value saved on the dashboard wins over `.env`. An administrator sees the state, and can press
+Start or Repair, in Messenger settings. For this the machine needs Docker, and the user running the messenger must be allowed to
+use it (in the `docker` group). Set `LIVEKIT_MANAGE=false` to run LiveKit yourself instead. The manual steps below still work.
+
 You need a Linux server (or your own machine for development) with Docker.
 
 1. **Pick a key and a secret.** The secret must be at least 32 characters.
@@ -244,6 +251,7 @@ Run these in `deploy/livekit`.
 
 | Problem | Likely cause |
 |---|---|
+| `503 CALL_SERVER_DOWN` | The messenger could not start LiveKit. The message says why: Docker missing or not allowed for this user, no `docker-compose.yml`, or another program holding the LiveKit port (give this one `LIVEKIT_PORT`). |
 | Every call request answers `503 CALLS_NOT_CONFIGURED` | `LIVEKIT_API_KEY` or `LIVEKIT_API_SECRET` is empty, or the secret is under 32 characters. |
 | The call connects then drops at once, or the app says "invalid token" | The messenger and LiveKit have different keys or secrets. Both read them from `.env`; restart both after changing it. |
 | Connects but there is no sound or picture | UDP is blocked. Check the firewall for `50000-50200/udp` and `7881/tcp`, set `LIVEKIT_USE_EXTERNAL_IP=true` on a cloud server, and consider TURN. |

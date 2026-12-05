@@ -24,6 +24,10 @@
 # This works on Linux. On Docker Desktop for Windows or macOS, host networking is limited: use the
 # "ports" variant described in docs/CALLS.md.
 
+# Its own Compose project, so another project's LiveKit (for example Premisave's, which also lives in a folder called "livekit")
+# is never recreated or stopped by this one. If both run on this computer, give each its own LIVEKIT_PORT.
+name: garbigo-livekit
+
 services:
   livekit:
     # Pin a release you have tested once calls are in production, for example livekit/livekit-server:v1.9.0.
@@ -33,11 +37,11 @@ services:
     network_mode: host
     environment:
       LIVEKIT_CONFIG: |
-        port: 7880
+        port: ${LIVEKIT_PORT:-7880}
         rtc:
-          tcp_port: 7881
-          port_range_start: 50000
-          port_range_end: 50200
+          tcp_port: ${LIVEKIT_TCP_PORT:-7881}
+          port_range_start: ${LIVEKIT_UDP_START:-50000}
+          port_range_end: ${LIVEKIT_UDP_END:-50200}
           use_external_ip: ${LIVEKIT_USE_EXTERNAL_IP:-false}
         redis:
           address: ${LIVEKIT_REDIS_ADDRESS:-localhost:6379}

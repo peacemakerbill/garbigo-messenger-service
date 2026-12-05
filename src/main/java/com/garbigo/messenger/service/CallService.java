@@ -93,6 +93,7 @@ public class CallService {
     private final UserNotificationService userNotifications;
     private final RedisMessagePublisher publisher;
     private final LiveKitService liveKit;
+    private final LiveKitSupervisor liveKitSupervisor;
     private final CallProperties props;
     private final MongoTemplate mongoTemplate;
 
@@ -101,6 +102,7 @@ public class CallService {
     /** Starts a call in a chat. When a call is already running in that chat, joins it instead. */
     public CallJoinResponse start(UserSummaryResponse me, String authToken, StartCallRequest req) {
         requireConfigured();
+        liveKitSupervisor.requireAvailable();
         Chat chat = chatRepository.findByIdAndIsActiveTrue(req.getChatId())
                 .orElseThrow(() -> HttpStatusException.notFound("CHAT_NOT_FOUND", "Chat not found"));
         if (!isChatMember(chat, me.getId())) {
@@ -274,6 +276,7 @@ public class CallService {
 
     private CallJoinResponse doJoin(UserSummaryResponse me, String authToken, String callId, boolean viaLink) {
         requireConfigured();
+        liveKitSupervisor.requireAvailable();
         requireRunning(require(callId));
         requireFree(me.getId(), callId);
 

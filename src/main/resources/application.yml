@@ -199,6 +199,13 @@ calls:
   token-ttl-minutes: ${CALLS_TOKEN_TTL_MINUTES:120}
   link-base-url: ${CALLS_LINK_BASE_URL:https://garbigo.com/call}
   link-ttl-hours: ${CALLS_LINK_TTL_HOURS:168}
+  # This service starts and repairs the LiveKit server itself (docker compose in compose-dir). Set LIVEKIT_MANAGE=false to run
+  # LiveKit some other way. The check runs every manage-interval-ms and before a call is started or joined.
+  manage-server: ${LIVEKIT_MANAGE:true}
+  compose-dir: ${LIVEKIT_COMPOSE_DIR:deploy/livekit}
+  compose-env-file: ${LIVEKIT_COMPOSE_ENV_FILE:.env}
+  docker-command: ${DOCKER_COMMAND:docker}
+  manage-interval-ms: ${LIVEKIT_MANAGE_INTERVAL_MS:30000}
   chat-max-length: ${CALLS_CHAT_MAX_LENGTH:2000}
   # Recording. The starting value of the switch (administrators change it from the dashboard and their choice then wins),
   # the folder the recorder writes to as this service sees it, and the same folder as the recorder sees it.

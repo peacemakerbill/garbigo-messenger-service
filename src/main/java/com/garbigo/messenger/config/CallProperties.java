@@ -82,6 +82,21 @@ public class CallProperties {
     /** How long a recording link works, in hours. Links are made again every time the list is loaded. */
     private int recordingLinkTtlHours = 6;
 
+    /**
+     * true: this service checks the LiveKit server and starts or repairs it (with Docker Compose) when it is down or has a
+     * different key. false: someone else runs LiveKit and this service only reports what it sees.
+     */
+    private boolean manageServer = true;
+
+    /** The folder holding LiveKit's docker-compose.yml, as this service sees it. */
+    private String composeDir = "deploy/livekit";
+
+    /** The .env file Compose reads. The key and secret this service uses are also passed in directly, so they always win. */
+    private String composeEnvFile = ".env";
+
+    /** The Docker command. Change it if Docker is not on the PATH of the user running this service. */
+    private String dockerCommand = "docker";
+
     public boolean isConfigured() {
         return apiKey != null && !apiKey.isBlank()
                 && apiSecret != null && apiSecret.getBytes(StandardCharsets.UTF_8).length >= 32;

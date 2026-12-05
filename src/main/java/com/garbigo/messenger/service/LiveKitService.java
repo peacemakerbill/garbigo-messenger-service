@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.ObjectMapper;
 
 import javax.crypto.SecretKey;
@@ -225,6 +226,23 @@ public class LiveKitService {
             // A 404 means the room or the person is already gone, which is what was wanted.
             log.warn("LiveKit {} for room {} failed: {}", method, room, e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * The HTTP status LiveKit gives to a harmless admin call (listing rooms): 200 when it is up and accepts our key, 401 or
+     * 403 when something answers but does not know our key, -1 when nothing answers. -2 when calls are not configured.
+     * Used to tell "down" from "wrong key".
+     */
+    public int probeAdminAccess() {
+        if (!props.isConfigured()) return -2;
+        try {
+            send(TWIRP, "ListRooms", null, new LinkedHashMap<>());
+            return 200;
+        } catch (RestClientResponseException e) {
+            return e.getStatusCode().value();
+        } catch (RestClientException e) {
+            return -1;
         }
     }
 
