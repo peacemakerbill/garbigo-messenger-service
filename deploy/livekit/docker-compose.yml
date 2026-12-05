@@ -45,6 +45,7 @@ services:
           use_external_ip: ${LIVEKIT_USE_EXTERNAL_IP:-false}
         redis:
           address: ${LIVEKIT_REDIS_ADDRESS:-localhost:6379}
+          db: ${LIVEKIT_REDIS_DB:-0}
           password: "${LIVEKIT_REDIS_PASSWORD:-}"
         keys:
           ${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}
@@ -78,6 +79,7 @@ services:
         insecure: ${LIVEKIT_EGRESS_INSECURE:-true}
         redis:
           address: ${LIVEKIT_REDIS_ADDRESS:-localhost:6379}
+          db: ${LIVEKIT_REDIS_DB:-0}
           password: "${LIVEKIT_REDIS_PASSWORD:-}"
     volumes:
       # The folder the videos are written to. Inside the container it is /out (CALLS_RECORDINGS_EGRESS_DIR).
