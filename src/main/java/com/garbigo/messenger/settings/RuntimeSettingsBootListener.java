@@ -63,6 +63,7 @@ public class RuntimeSettingsBootListener implements ApplicationListener<Applicat
         if (database == null || database.isBlank()) {
             return;
         }
+        String secret = SettingsCrypto.secretFrom(environment);
         MongoClientSettings settings = MongoClientSettings.builder()
                 .applyConnectionString(connection)
                 .applyToClusterSettings(b -> b.serverSelectionTimeout(3, TimeUnit.SECONDS))
@@ -71,9 +72,15 @@ public class RuntimeSettingsBootListener implements ApplicationListener<Applicat
             for (Document d : client.getDatabase(database).getCollection(COLLECTION).find()) {
                 Object key = d.get("_id");
                 Object value = d.get("value");
-                if (key != null && value != null) {
-                    into.put(key.toString(), value.toString());
+                if (key == null || value == null) {
+                    continue;
                 }
+                String plain = SettingsCrypto.decrypt(value.toString(), secret);
+                if (plain == null) {
+                    System.err.println("A saved secret could not be decrypted and is ignored: " + key);
+                    continue;
+                }
+                into.put(key.toString(), plain);
             }
         }
     }

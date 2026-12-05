@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /**
  * Stops the requests of a feature an administrator switched off. The answer is 503 with a message the app can show.
- * It runs after authentication, and only the routes in SettingsCatalog are ever stopped, so the admin screens stay open.
+ * Only the routes in the settings profile are ever stopped, so the admin screens stay open.
  */
 @Component
 public class FeatureSwitchFilter extends OncePerRequestFilter {

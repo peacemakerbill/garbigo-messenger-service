@@ -2,22 +2,22 @@ package com.garbigo.messenger.settings;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.aop.framework.AopProxyUtils;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.PropertySourcesPropertyResolver;
-import org.springframework.aop.framework.AopProxyUtils;
-import org.springframework.aop.support.AopUtils;
-import org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ClassUtils;
 
@@ -36,10 +36,13 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Settings an administrator can change from the app. The value in the database wins, and Reset goes back to .env.
  *
- * Saved values sit first in the Environment, so every property read sees them. After each change the configuration classes
- * bound with @ConfigurationProperties are bound again and every @Value field is injected again, so most settings apply at
- * once. Only what a bean built from a value when the service started (a client, a filter) needs a restart. Feature
- * switches are read on every request, so they apply at once.
+ * Saved values sit first in the Environment, so every property read sees them. After each change the configuration
+ * classes bound with @ConfigurationProperties are bound again, every @Value field is injected again and every
+ * {@link SettingsChangeListener} rebuilds what it made from the old values, so most settings apply at once. Only what a
+ * bean built from a value when the service started needs a restart, and the setting says so. Feature switches are read
+ * on every request, so they apply at once.
+ *
+ * Passwords, keys and tokens are encrypted before they are saved and are never sent back to the app.
  */
 @Service
 public class RuntimeSettingsService {
@@ -48,6 +51,7 @@ public class RuntimeSettingsService {
 
     private final RuntimeSettingRepository repository;
     private final SettingsCatalog catalog;
+    private final SettingsProfile profile;
     private final ConfigurableEnvironment environment;
     private final ApplicationEventPublisher publisher;
     private final ApplicationContext context;
@@ -58,11 +62,12 @@ public class RuntimeSettingsService {
     private final Set<String> pendingRestart = ConcurrentHashMap.newKeySet();
     private volatile Instant startedAt = Instant.now();
 
-    public RuntimeSettingsService(RuntimeSettingRepository repository, SettingsCatalog catalog,
+    public RuntimeSettingsService(RuntimeSettingRepository repository, SettingsCatalog catalog, SettingsProfile profile,
                                   ConfigurableEnvironment environment, ApplicationEventPublisher publisher,
                                   ApplicationContext context) {
         this.repository = repository;
         this.catalog = catalog;
+        this.profile = profile;
         this.environment = environment;
         this.publisher = publisher;
         this.context = context;
@@ -79,13 +84,19 @@ public class RuntimeSettingsService {
     @EventListener(ApplicationReadyEvent.class)
     void onReady() {
         startedAt = Instant.now();
+        String secret = SettingsCrypto.secretFrom(environment);
         try {
             for (RuntimeSetting s : repository.findAll()) {
                 if (catalog.find(s.getKey()).isEmpty()) {
                     continue;
                 }
+                String plain = SettingsCrypto.decrypt(s.getValue(), secret);
+                if (plain == null) {
+                    log.warn("The saved secret {} cannot be decrypted with the current key, so the .env value is used.", s.getKey());
+                    continue;
+                }
                 saved.put(s.getKey(), s);
-                live.putIfAbsent(s.getKey(), s.getValue());
+                live.putIfAbsent(s.getKey(), plain);
             }
         } catch (RuntimeException e) {
             log.warn("Saved settings could not be listed: {}", e.getClass().getSimpleName());
@@ -139,9 +150,9 @@ public class RuntimeSettingsService {
     private Map<String, Object> describe(SettingDef d) {
         RuntimeSetting s = saved.get(d.key());
         String env = envValue(d.key());
-        boolean isFeature = d.key().startsWith("feature.");
-        String effective = s != null ? s.getValue() : env;
-        if (isFeature && (effective == null || effective.isBlank())) {
+        boolean secret = d.kind() == SettingDef.Kind.SECRET;
+        String effective = s != null ? live.get(d.key()) == null ? null : String.valueOf(live.get(d.key())) : env;
+        if (d.isFeature() && (effective == null || effective.isBlank())) {
             effective = "true";
         }
         Map<String, Object> m = new LinkedHashMap<>();
@@ -152,11 +163,23 @@ public class RuntimeSettingsService {
         m.put("description", d.description());
         m.put("envName", d.envName());
         m.put("restart", d.restart());
+        m.put("locked", d.locked());
+        m.put("secret", secret);
         m.put("choices", d.choices());
         m.put("source", s != null ? "DATABASE" : "ENV");
         m.put("overridden", s != null);
-        m.put("value", effective);
-        m.put("envValue", isFeature && (env == null || env.isBlank()) ? "true" : env);
+        if (secret) {
+            // A secret is never sent back, only whether one is in force.
+            m.put("value", null);
+            m.put("envValue", null);
+            m.put("isSet", effective != null && !effective.isBlank());
+            m.put("envSet", env != null && !env.isBlank());
+        } else {
+            m.put("value", effective);
+            m.put("envValue", d.isFeature() && (env == null || env.isBlank()) ? "true" : env);
+            m.put("isSet", effective != null && !effective.isBlank());
+            m.put("envSet", env != null && !env.isBlank());
+        }
         m.put("pendingRestart", pendingRestart.contains(d.key()));
         m.put("updatedBy", s == null ? null : s.getUpdatedBy());
         m.put("updatedAt", s == null || s.getUpdatedAt() == null ? null : s.getUpdatedAt().toString());
@@ -165,7 +188,9 @@ public class RuntimeSettingsService {
 
     public Map<String, Object> info() {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("service", environment.getProperty("spring.application.name", "service"));
+        m.put("id", profile.id());
+        m.put("service", environment.getProperty("spring.application.name", profile.name()));
+        m.put("name", profile.name());
         m.put("startedAt", startedAt.toString());
         m.put("uptimeSeconds", Duration.between(startedAt, Instant.now()).toSeconds());
         m.put("javaVersion", System.getProperty("java.version"));
@@ -173,6 +198,7 @@ public class RuntimeSettingsService {
         m.put("savedCount", saved.size());
         m.put("pendingRestart", new ArrayList<>(pendingRestart));
         m.put("settingsCount", catalog.all().size());
+        m.put("encryptionReady", SettingsCrypto.secretFrom(environment) != null);
         return m;
     }
 
@@ -180,10 +206,15 @@ public class RuntimeSettingsService {
 
     public Map<String, Object> update(String key, String raw, String by) {
         SettingDef d = find(key);
+        refuseIfLocked(d);
         String value = validate(d, raw);
+        String stored = value;
+        if (d.kind() == SettingDef.Kind.SECRET) {
+            stored = SettingsCrypto.encrypt(value, SettingsCrypto.secretFrom(environment));
+        }
         RuntimeSetting s = new RuntimeSetting();
         s.setKey(key);
-        s.setValue(value);
+        s.setValue(stored);
         s.setUpdatedBy(by);
         s.setUpdatedAt(Instant.now());
         repository.save(s);
@@ -196,6 +227,7 @@ public class RuntimeSettingsService {
 
     public Map<String, Object> reset(String key, String by) {
         SettingDef d = find(key);
+        refuseIfLocked(d);
         repository.deleteById(key);
         saved.remove(key);
         live.remove(key);
@@ -208,12 +240,30 @@ public class RuntimeSettingsService {
         return catalog.find(key).orElseThrow(() -> new IllegalArgumentException("There is no setting called " + key + "."));
     }
 
+    private static void refuseIfLocked(SettingDef d) {
+        if (d.locked()) {
+            throw new IllegalArgumentException(d.label() + " is set in the .env file only. The service needs it before it can reach "
+                    + "the database, or every service has to share the same value, so change it there and restart.");
+        }
+    }
+
     private void afterChange(SettingDef d) {
         if (d.restart()) {
             pendingRestart.add(d.key());
         }
         announce(Set.of(d.key()));
         reinjectValues();
+        notifyListeners(Set.of(d.key()));
+    }
+
+    private void notifyListeners(Set<String> keys) {
+        for (SettingsChangeListener listener : context.getBeansOfType(SettingsChangeListener.class).values()) {
+            try {
+                listener.onSettingsChanged(keys);
+            } catch (RuntimeException e) {
+                log.warn("{} could not apply the change: {}", listener.getClass().getSimpleName(), e.toString());
+            }
+        }
     }
 
     /**
@@ -262,10 +312,7 @@ public class RuntimeSettingsService {
         return false;
     }
 
-    /**
-     * Binds every @ConfigurationProperties bean of this service again. Spring Cloud does this when it is on the classpath
-     * (see announce). Without it the beans are initialised once more here, which binds them to the new values.
-     */
+    /** Binds every @ConfigurationProperties bean of this service again, when Spring Cloud is not there to do it. */
     private void rebindProperties() {
         try {
             ConfigurableListableBeanFactory factory = ((ConfigurableApplicationContext) context).getBeanFactory();
@@ -283,7 +330,7 @@ public class RuntimeSettingsService {
 
     /**
      * Tells Spring Cloud which properties changed so every @ConfigurationProperties bean binds again. Spring Cloud is
-     * optional: without it the call is skipped and only the restart applies the change to bound classes.
+     * optional: without it the configuration classes are bound again here.
      */
     private void announce(Set<String> keys) {
         try {
@@ -291,7 +338,6 @@ public class RuntimeSettingsService {
             Object event = type.getConstructor(ApplicationContext.class, Set.class).newInstance(context, keys);
             publisher.publishEvent(event);
         } catch (ClassNotFoundException e) {
-            // No Spring Cloud on the classpath, so the configuration classes are bound again here.
             rebindProperties();
         } catch (ReflectiveOperationException | RuntimeException e) {
             log.warn("The configuration was not rebound after a change: {}", e.getClass().getSimpleName());
@@ -303,7 +349,7 @@ public class RuntimeSettingsService {
         if (v.isEmpty()) {
             throw new IllegalArgumentException("Enter a value, or use Reset to go back to the .env value.");
         }
-        if (v.length() > 2000) {
+        if (v.length() > 4000) {
             throw new IllegalArgumentException("That value is too long.");
         }
         switch (d.kind()) {
@@ -344,8 +390,14 @@ public class RuntimeSettingsService {
                 throw new IllegalArgumentException("Choose one of: " + String.join(", ", d.choices()) + ".");
             }
             default -> {
-                return v;
+                // TEXT and SECRET are kept exactly as typed, apart from the spaces around them.
+                return raw == null ? v : (d.kind() == SettingDef.Kind.SECRET ? stripEnds(raw) : v);
             }
         }
+    }
+
+    /** A secret keeps its inside spaces (a Google app password is written in groups of four) but not a stray new line. */
+    private static String stripEnds(String raw) {
+        return raw.replace("\r", "").replace("\n", "").trim();
     }
 }

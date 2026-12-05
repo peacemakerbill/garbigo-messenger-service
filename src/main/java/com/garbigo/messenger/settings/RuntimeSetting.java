@@ -5,7 +5,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-/** A value an administrator saved. It overrides the value from .env until it is reset. The document id is the setting key. */
+/**
+ * A value an administrator saved. It overrides the value from .env until it is reset. The document id is the setting key.
+ * A secret is stored as enc:v1:... and is decrypted only inside the running service.
+ */
 @Document(collection = "runtime_settings")
 public class RuntimeSetting {
 

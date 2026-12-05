@@ -3,42 +3,38 @@ package com.garbigo.messenger.settings;
 import java.util.List;
 
 /**
- * One setting an administrator can see and change: what it is called, how it is edited, which .env variable it
- * normally comes from, and whether a change applies at once or after the service restarts.
+ * One setting an administrator can see and change: what it is called, how it is edited, which .env variable it normally
+ * comes from, and whether a change applies at once or after the service restarts.
  *
- * The key is the Spring property name, for example mpesa.daraja.callback-url, so a saved value replaces the one from
- * .env everywhere that property is read. A feature switch has a key that starts with feature. and is on unless it is
- * set to false. Passwords, secrets and API keys are not settings: they stay in .env.
+ * The key is the Spring property name, for example spring.mail.password, so a saved value replaces the one from .env
+ * everywhere that property is read. A feature switch has a key that starts with feature. and is on unless it is set to
+ * false. A SECRET (password, key, token) is stored encrypted and is never shown again. A locked setting is shown but
+ * cannot be changed here, because the service needs it before the database can be reached or because every service has
+ * to share the same value.
  */
 public record SettingDef(String key, String label, String group, Kind kind, String description, String envName,
-                         boolean restart, List<String> choices) {
+                         boolean restart, boolean locked, List<String> choices) {
 
-    public enum Kind { TEXT, URL, NUMBER, SWITCH, CHOICE }
+    public enum Kind { TEXT, URL, NUMBER, SWITCH, CHOICE, SECRET }
 
-    /** [live] true when the running service picks the new value up at once, false when it needs a restart. */
-    static SettingDef url(String key, String label, String group, String description, String envName, boolean live) {
-        return new SettingDef(key, label, group, Kind.URL, description, envName, !live, List.of());
+    public SettingDef withRestart(boolean value) {
+        return new SettingDef(key, label, group, kind, description, envName, value, locked, choices);
     }
 
-    static SettingDef text(String key, String label, String group, String description, String envName, boolean live) {
-        return new SettingDef(key, label, group, Kind.TEXT, description, envName, !live, List.of());
+    public SettingDef withLocked(boolean value) {
+        return new SettingDef(key, label, group, kind, description, envName, restart, value, choices);
     }
 
-    static SettingDef number(String key, String label, String group, String description, String envName, boolean live) {
-        return new SettingDef(key, label, group, Kind.NUMBER, description, envName, !live, List.of());
+    public SettingDef withDescription(String value) {
+        return new SettingDef(key, label, group, kind, value, envName, restart, locked, choices);
     }
 
-    static SettingDef flag(String key, String label, String group, String description, String envName, boolean live) {
-        return new SettingDef(key, label, group, Kind.SWITCH, description, envName, !live, List.of());
-    }
-
-    static SettingDef choice(String key, String label, String group, String description, String envName, boolean live,
-                             List<String> choices) {
-        return new SettingDef(key, label, group, Kind.CHOICE, description, envName, !live, choices);
+    public boolean isFeature() {
+        return key.startsWith("feature.");
     }
 
     /** A feature switch. It applies at once: the request filter reads it on every request. */
-    static SettingDef feature(String key, String label, String description) {
-        return new SettingDef(key, label, "Features", Kind.SWITCH, description, null, false, List.of());
+    public static SettingDef feature(String key, String label, String description) {
+        return new SettingDef(key, label, "Features", Kind.SWITCH, description, null, false, false, List.of());
     }
 }
