@@ -545,6 +545,12 @@
       "defaultValue": 168
     },
     {
+      "name": "calls.manage-interval-ms",
+      "type": "java.lang.Integer",
+      "description": "How often, in milliseconds, this service checks that the LiveKit server it manages is running, and starts or repairs it if not. The check also runs before a call is started or joined. It runs only while LIVEKIT_MANAGE is true and the LiveKit API key and secret are set. Set with LIVEKIT_MANAGE_INTERVAL_MS.",
+      "defaultValue": 30000
+    },
+    {
       "name": "calls.recording-enabled",
       "type": "java.lang.Boolean",
       "description": "Starting value of the call recording switch. An administrator can change it from the dashboard and their choice then wins. When off, recording is hidden for everyone. Set with CALLS_RECORDING_ENABLED.",

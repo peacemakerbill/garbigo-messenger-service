@@ -7,7 +7,7 @@
 # variables, branch and domain. Coolify shows every ${...} below under Environment Variables:
 #   - ${NAME:?}        required, the deploy waits until it has a value
 #   - ${NAME:-value}   starts with that value, change it per environment
-#   - SERVICE_URL_MESSENGER_8081 gives the service a domain and sends traffic to port 8082
+#   - SERVICE_URL_MESSENGER_8082 gives the service a domain and sends traffic to port 8082
 #     (Coolify's proxy passes websockets through, which live messages need)
 #
 #   development   SPRING_PROFILES_ACTIVE=dev      branch develop
@@ -29,7 +29,7 @@ services:
       context: ..
       dockerfile: Dockerfile
     environment:
-      - SERVICE_URL_MESSENGER_8081
+      - SERVICE_URL_MESSENGER_8082
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
       # ---- Required ----
       - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/garbigo-messenger}
