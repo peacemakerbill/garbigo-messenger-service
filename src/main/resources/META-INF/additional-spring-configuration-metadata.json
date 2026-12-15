@@ -695,6 +695,11 @@
       "type": "java.lang.Boolean",
       "description": "Refuse to start or write unless the mount path is on a mounted network share. Set with STORAGE_NETWORK_REQUIRE_MOUNT.",
       "defaultValue": true
+    },
+    {
+      "name": "internal.api-key",
+      "type": "java.lang.String",
+      "description": "Shared secret that auth-service presents as X-Internal-Api-Key on calls to the internal settings endpoints. Falls back to auth.service.api-key when empty. Must equal the auth service INTERNAL_API_KEY."
     }
   ],
   "hints": [
